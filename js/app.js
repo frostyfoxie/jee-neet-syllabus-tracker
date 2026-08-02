@@ -29,8 +29,8 @@ let userProfile = {
 };
 
 // Isolated state objects for JEE & NEET
-let jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
-let neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
+let jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+let neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
 
 let currentTab = 'dashboard';
 let currentSubjectView = '';
@@ -40,6 +40,22 @@ let currentPyqSubject = '';
 let currentPyqChapter = '';
 let currentPyqExamType = 'mains'; // 'mains', 'adv', or 'neet'
 let tempPyqSelection = { mains: [], adv: [], neet: [] };
+
+let currentActiveNoteChapter = '';
+
+// 10-Tier Metallic Rank System Engine
+function getStudentLevel(xp) {
+    if (xp >= 9200) return { level: 10, title: "Grandmaster", icon: "fa-crown", color: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/30", nextXp: 9200, currentBaseXp: 9200 };
+    if (xp >= 7200) return { level: 9,  title: "Master", icon: "fa-chess-knight", color: "text-purple-500", bg: "bg-purple-500/10", border: "border-purple-500/30", nextXp: 9200, currentBaseXp: 7200 };
+    if (xp >= 5500) return { level: 8,  title: "Diamond", icon: "fa-gem", color: "text-cyan-500", bg: "bg-cyan-500/10", border: "border-cyan-500/30", nextXp: 7200, currentBaseXp: 5500 };
+    if (xp >= 4000) return { level: 7,  title: "Platinum", icon: "fa-shield-halved", color: "text-teal-500", bg: "bg-teal-500/10", border: "border-teal-500/30", nextXp: 5500, currentBaseXp: 4000 };
+    if (xp >= 2800) return { level: 6,  title: "Gold II", icon: "fa-circle-nodes", color: "text-amber-600", bg: "bg-amber-500/10", border: "border-amber-500/30", nextXp: 4000, currentBaseXp: 2800 };
+    if (xp >= 1800) return { level: 5,  title: "Gold I", icon: "fa-trophy", color: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/30", nextXp: 2800, currentBaseXp: 1800 };
+    if (xp >= 1000) return { level: 4,  title: "Silver II", icon: "fa-medal", color: "text-slate-400", bg: "bg-slate-500/10", border: "border-slate-400/30", nextXp: 1800, currentBaseXp: 1000 };
+    if (xp >= 500)  return { level: 3,  title: "Silver I", icon: "fa-award", color: "text-slate-400", bg: "bg-slate-500/10", border: "border-slate-400/30", nextXp: 1000, currentBaseXp: 500 };
+    if (xp >= 200)  return { level: 2,  title: "Bronze II", icon: "fa-shield", color: "text-amber-700", bg: "bg-amber-700/10", border: "border-amber-700/30", nextXp: 500, currentBaseXp: 200 };
+    return { level: 1, title: "Bronze I", icon: "fa-shield", color: "text-slate-500", bg: "bg-slate-500/10", border: "border-slate-500/30", nextXp: 200, currentBaseXp: 0 };
+}
 
 // Boot Application
 window.addEventListener('DOMContentLoaded', async () => {
@@ -85,8 +101,8 @@ function listenRealtimeUserData() {
             if (val.examType) userProfile.examType = val.examType;
             if (val.targetYear) userProfile.targetYear = val.targetYear;
 
-            jeeUserState = val.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
-            neetUserState = val.neet_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
+            jeeUserState = val.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+            neetUserState = val.neet_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
         }
 
         updateExamThemeUI();
@@ -204,7 +220,6 @@ function renderDynamicTabHeader() {
 
     container.innerHTML = html;
 
-    // Populate Chapter Filter dropdown strictly
     const filterSelect = document.getElementById('subjectFilter');
     if (filterSelect) {
         let options = `<option value="ALL">All Subjects</option>`;
@@ -213,12 +228,13 @@ function renderDynamicTabHeader() {
     }
 }
 
+// Balanced XP Economy Calculation Logic
 function calculateUserXP(state = getActiveState(), stream = userProfile.examType) {
     let totalSubtopics = 0, completedSubtopics = 0, masteredCount = 0, developingCount = 0, focusCount = 0, revisedCount = 0;
-    let syllabusXP = 0, pyqXP = 0;
+    let syllabusXP = 0, pyqXP = 0, notesXP = 0;
 
     const activeSyllabus = SYLLABUS ? (stream === 'NEET' ? SYLLABUS.NEET : SYLLABUS.JEE) : null;
-    if (!activeSyllabus) return { totalSubtopics: 0, completedSubtopics: 0, masteredCount: 0, developingCount: 0, focusCount: 0, revisedCount: 0, syllabusXP: 0, pyqXP: 0, totalXP: 0 };
+    if (!activeSyllabus) return { totalSubtopics: 0, completedSubtopics: 0, masteredCount: 0, developingCount: 0, focusCount: 0, revisedCount: 0, syllabusXP: 0, pyqXP: 0, notesXP: 0, totalXP: 0 };
 
     Object.keys(activeSyllabus).forEach(sub => {
         activeSyllabus[sub].forEach(chap => {
@@ -229,35 +245,45 @@ function calculateUserXP(state = getActiveState(), stream = userProfile.examType
                 const isFocus = (state.focusMarked && state.focusMarked[key]) || false;
                 const revs = (state.revisions && state.revisions[key]) ? state.revisions[key] : [];
 
-                if (revs.length > 0) revisedCount++;
+                if (revs.length > 0) {
+                    revisedCount++;
+                    syllabusXP += (revs.length * 10); // +10 XP per revision tier (R1, R2, R3)
+                }
 
                 if (status === 'Mastered') {
                     masteredCount++;
                     completedSubtopics++;
-                    syllabusXP += 100;
+                    syllabusXP += 50; // Scaled to 50 XP
                 } else if (status === 'Developing') {
                     developingCount++;
-                    syllabusXP += 60;
+                    syllabusXP += 20; // Scaled to 20 XP
                 } else if (status === 'In Progress') {
-                    syllabusXP += 30;
+                    syllabusXP += 10; // Scaled to 10 XP
                 } else if (status === 'Focus Needed' || isFocus) {
                     focusCount++;
                 }
             });
 
+            // Calculate PYQ XP
             const pyqData = (state.pyq && state.pyq[chap.name]) || { mains: [], adv: [], neet: [] };
             if (stream === 'NEET') {
                 const neetSolved = Array.isArray(pyqData) ? pyqData.length : (pyqData.neet || []).length;
-                pyqXP += (neetSolved * 35);
+                pyqXP += (neetSolved * 15);
             } else {
                 const mainsSolved = Array.isArray(pyqData) ? pyqData.length : (pyqData.mains || []).length;
                 const advSolved = Array.isArray(pyqData) ? 0 : (pyqData.adv || []).length;
-                pyqXP += (mainsSolved * 25) + (advSolved * 50);
+                pyqXP += (mainsSolved * 15) + (advSolved * 30);
+            }
+
+            // Calculate Chapter Notes XP
+            if (state.chapterNotes && state.chapterNotes[chap.name] && state.chapterNotes[chap.name].trim().length > 0) {
+                notesXP += 5; // +5 XP for logging a chapter mistake/note
             }
         });
     });
 
-    return { totalSubtopics, completedSubtopics, masteredCount, developingCount, focusCount, revisedCount, syllabusXP, pyqXP, totalXP: syllabusXP + pyqXP };
+    const totalXP = syllabusXP + pyqXP + notesXP;
+    return { totalSubtopics, completedSubtopics, masteredCount, developingCount, focusCount, revisedCount, syllabusXP, pyqXP, notesXP, totalXP };
 }
 
 window.switchTab = function(tab) {
@@ -435,12 +461,31 @@ function renderDashboard() {
     const stats = calculateUserXP();
     const activeSyllabus = getActiveSyllabus();
     const activeState = getActiveState();
+    const levelInfo = getStudentLevel(stats.totalXP);
 
     if (document.getElementById('targetYearDisplay')) document.getElementById('targetYearDisplay').textContent = `Target ${userProfile.examType} ${userProfile.targetYear}`;
     if (document.getElementById('bannerYearTag')) document.getElementById('bannerYearTag').textContent = `Target ${userProfile.examType} ${userProfile.targetYear}`;
     if (document.getElementById('stat-mastered-count')) document.getElementById('stat-mastered-count').textContent = stats.masteredCount;
     if (document.getElementById('stat-developing-count')) document.getElementById('stat-developing-count').textContent = stats.developingCount;
     if (document.getElementById('stat-focus-count')) document.getElementById('stat-focus-count').textContent = stats.focusCount;
+
+    // Render Metallic Rank Badge on Banner
+    if (document.getElementById('dashboardRankBadge')) {
+        const badgeEl = document.getElementById('dashboardRankBadge');
+        badgeEl.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${levelInfo.bg} ${levelInfo.color} border ${levelInfo.border}`;
+        if (document.getElementById('dashboardRankIcon')) document.getElementById('dashboardRankIcon').className = `fa-solid ${levelInfo.icon} text-[11px]`;
+        if (document.getElementById('dashboardRankTitle')) document.getElementById('dashboardRankTitle').textContent = levelInfo.title;
+    }
+
+    // Render Level Progress Bar
+    if (document.getElementById('levelProgressLabel')) document.getElementById('levelProgressLabel').textContent = `Rank: ${levelInfo.title} (Lv. ${levelInfo.level})`;
+    if (document.getElementById('levelProgressXpText')) document.getElementById('levelProgressXpText').textContent = `${stats.totalXP} / ${levelInfo.nextXp} XP`;
+    if (document.getElementById('levelProgressBar')) {
+        const spanXp = levelInfo.nextXp - levelInfo.currentBaseXp;
+        const gainedInLevel = Math.max(0, stats.totalXP - levelInfo.currentBaseXp);
+        const levelPct = spanXp > 0 ? Math.min(100, Math.round((gainedInLevel / spanXp) * 100)) : 100;
+        document.getElementById('levelProgressBar').style.width = `${levelPct}%`;
+    }
 
     const overallPct = stats.totalSubtopics > 0 ? Math.round((stats.completedSubtopics / stats.totalSubtopics) * 100) : 0;
     if (document.getElementById('stat-overall-comp')) document.getElementById('stat-overall-comp').textContent = `${overallPct}%`;
@@ -604,7 +649,10 @@ window.renderChaptersTable = function() {
             else if (compPct >= 40) healthBadge = `<span class="badge-developing"><i class="fa-solid fa-bolt"></i> Moderate</span>`;
             else healthBadge = `<span class="badge-unexplored"><i class="fa-solid fa-circle"></i> Unexplored</span>`;
 
-            chaptersList.push({ subject: sub, chapterName: chap.name, unexplored, inProg, mastered, compPct, focusCount, pyqPct, healthBadge });
+            const chapNote = (activeState.chapterNotes && activeState.chapterNotes[chap.name]) || '';
+            const hasNote = chapNote.trim().length > 0;
+
+            chaptersList.push({ subject: sub, chapterName: chap.name, unexplored, inProg, mastered, compPct, focusCount, pyqPct, healthBadge, hasNote });
         });
     });
 
@@ -622,7 +670,12 @@ window.renderChaptersTable = function() {
                 <td class="px-4 py-4 text-center font-bold text-emerald-600">${c.pyqPct}%</td>
                 <td class="px-5 py-4 text-center">${c.healthBadge}</td>
                 <td class="px-4 py-4 text-center">
-                    <button onclick="openPyqModal('${encodeURIComponent(c.subject)}', '${encodeURIComponent(c.chapterName)}')" class="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-xl font-bold text-xs transition shadow-xs">PYQs</button>
+                    <div class="inline-flex items-center gap-1.5">
+                        <button onclick="openChapterNoteModal('${encodeURIComponent(c.chapterName)}')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 font-bold text-xs hover:border-amber-400 transition" title="Mistake Vault">
+                            <i class="fa-solid ${c.hasNote ? 'fa-bookmark text-amber-500' : 'fa-pen-to-square text-slate-400'}"></i>
+                        </button>
+                        <button onclick="openPyqModal('${encodeURIComponent(c.subject)}', '${encodeURIComponent(c.chapterName)}')" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-xl font-bold text-xs transition shadow-xs">PYQs</button>
+                    </div>
                 </td>
             </tr>
         `;
@@ -708,6 +761,9 @@ window.renderSubjectSubtopics = function() {
             pyqBadgeText = `PYQs (${mCount}M / ${aCount}A)`;
         }
 
+        const chapNote = (activeState.chapterNotes && activeState.chapterNotes[chap.name]) || '';
+        const hasNote = chapNote.trim().length > 0;
+
         html += `
             <tr class="bg-slate-100/90 dark:bg-slate-800/80 border-y border-slate-200/80 dark:border-slate-700">
                 <td colspan="3" class="px-6 py-3.5">
@@ -720,7 +776,13 @@ window.renderSubjectSubtopics = function() {
                                 ${chap.name} <span class="text-xs font-semibold text-slate-500">(${chapMastered}/${chapTotal} Mastered)</span>
                             </h3>
                         </div>
-                        <div class="flex items-center gap-4">
+                        <div class="flex items-center gap-3">
+                            <!-- Clean Vector Note Button -->
+                            <button onclick="openChapterNoteModal('${encodeURIComponent(chap.name)}')" class="px-3 py-1.5 rounded-2xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-extrabold text-xs shadow-xs hover:border-amber-400 transition flex items-center gap-1.5">
+                                <i class="fa-solid ${hasNote ? 'fa-bookmark text-amber-500' : 'fa-pen-to-square text-slate-400'}"></i>
+                                <span>${hasNote ? 'Note Saved' : 'Add Note'}</span>
+                            </button>
+
                             <button onclick="openPyqModal('${encodeURIComponent(currentSubjectView)}', '${encodeURIComponent(chap.name)}')" class="px-3.5 py-1.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold text-xs shadow-xs transition">
                                 ${pyqBadgeText}
                             </button>
@@ -734,7 +796,7 @@ window.renderSubjectSubtopics = function() {
     });
 
     if (document.getElementById('subjectProgressBadge')) {
-        document.getElementById('subjectProgressBadge').textContent = `${totalSubInSub > 0 ? Math.round((completedSubInSub / totalSubInSub) * 100) : 0}% Done`;
+        document.getElementById('subjectProgressBadge').textContent = `${totalSubInSub > 0 ? Math.round((completedSubtargeting / totalSubInSub) * 100) : 0}% Done`;
     }
     tbody.innerHTML = html || `<tr><td colspan="3" class="px-6 py-8 text-center text-slate-400">No topics match filters.</td></tr>`;
 };
@@ -818,6 +880,53 @@ window.collapseAllChapters = function() {
         activeSyllabus[currentSubjectView].forEach(c => { collapsedChapters[c.name] = true; });
     }
     renderSubjectSubtopics();
+};
+
+// Chapter Note Modal Logic
+window.openChapterNoteModal = function(safeChapName) {
+    const chapName = decodeURIComponent(safeChapName);
+    currentActiveNoteChapter = chapName;
+    const activeState = getActiveState();
+    const existingNote = (activeState.chapterNotes && activeState.chapterNotes[chapName]) || '';
+
+    if (document.getElementById('chapterNoteModalTitle')) {
+        document.getElementById('chapterNoteModalTitle').textContent = `Note: ${chapName}`;
+    }
+    if (document.getElementById('chapterNoteTextarea')) {
+        document.getElementById('chapterNoteTextarea').value = existingNote;
+    }
+    document.getElementById('chapterNoteModal')?.classList.remove('hidden');
+};
+
+window.closeChapterNoteModal = function() {
+    document.getElementById('chapterNoteModal')?.classList.add('hidden');
+    currentActiveNoteChapter = '';
+};
+
+window.saveChapterNote = function() {
+    if (!currentActiveNoteChapter) return;
+    const noteVal = document.getElementById('chapterNoteTextarea')?.value || '';
+    const activeState = getActiveState();
+    if (!activeState.chapterNotes) activeState.chapterNotes = {};
+
+    activeState.chapterNotes[currentActiveNoteChapter] = noteVal.trim();
+    closeChapterNoteModal();
+    syncUserToFirebase();
+    renderActiveTab();
+    showToast(`Personal note saved for ${currentActiveNoteChapter}`, 'fa-bookmark', 'amber');
+};
+
+window.clearChapterNote = function() {
+    if (!currentActiveNoteChapter) return;
+    const activeState = getActiveState();
+    if (activeState.chapterNotes && activeState.chapterNotes[currentActiveNoteChapter]) {
+        delete activeState.chapterNotes[currentActiveNoteChapter];
+    }
+    if (document.getElementById('chapterNoteTextarea')) document.getElementById('chapterNoteTextarea').value = '';
+    closeChapterNoteModal();
+    syncUserToFirebase();
+    renderActiveTab();
+    showToast('Personal note cleared', 'fa-trash', 'rose');
 };
 
 // PYQ Modal Logic (Adapts dynamically to JEE vs NEET)
@@ -979,11 +1088,11 @@ window.handleAccountSync = async function(e) {
                 showToast('Incorrect password!', 'fa-lock', 'rose');
                 return;
             }
-            jeeUserState = existingData.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
-            neetUserState = existingData.neet_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
+            jeeUserState = existingData.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+            neetUserState = existingData.neet_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
         } else {
-            jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
-            neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
+            jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+            neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
         }
 
         userProfile.username = un;
@@ -1096,8 +1205,8 @@ window.handleLogout = function() {
     userProfile.passcode = '1234';
     userProfile.isLoggedIn = false;
 
-    jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
-    neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
+    jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+    neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
 
     updateProfileUI();
     renderDynamicTabHeader();
@@ -1148,7 +1257,7 @@ function renderLeaderboardFromData(data) {
 
     let rawUsers = (data && typeof data === 'object') ? Object.values(data) : [];
 
-    // Filter strictly by target exam stream & hide 0-XP ghosts
+    // Filter strictly by target exam stream
     let filteredUsers = rawUsers.filter(u => {
         if (!u || !u.username) return false;
         const uStream = u.examType || 'JEE';
@@ -1175,8 +1284,8 @@ function renderLeaderboardFromData(data) {
     }
 
     filteredUsers.sort((a, b) => {
-        const aXp = isNeet ? (a.neet_totalXP || a.totalXP || 0) : (a.jee_totalXP || a.totalXP || 0);
-        const bXp = isNeet ? (b.neet_totalXP || b.totalXP || 0) : (b.jee_totalXP || b.totalXP || 0);
+        const aXp = isNeet ? (a.neet_totalXP ?? a.totalXP ?? 0) : (a.jee_totalXP ?? a.totalXP ?? 0);
+        const bXp = isNeet ? (b.neet_totalXP ?? b.totalXP ?? 0) : (b.jee_totalXP ?? b.totalXP ?? 0);
         return bXp - aXp;
     });
 
@@ -1194,13 +1303,20 @@ function renderLeaderboardFromData(data) {
         const finished = isNeet ? (u.neet_completedSubtopics ?? u.completedSubtopics ?? 0) : (u.jee_completedSubtopics ?? u.completedSubtopics ?? 0);
         const focusNeeds = isNeet ? (u.neet_focusCount ?? u.focusCount ?? 0) : (u.jee_focusCount ?? u.focusCount ?? 0);
 
+        const lvl = getStudentLevel(xp);
+        const rankBadgeHTML = `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${lvl.bg} ${lvl.color} border ${lvl.border}">
+                <i class="fa-solid ${lvl.icon} text-[10px]"></i> ${lvl.title}
+            </span>
+        `;
+
         html += `
             <tr class="${isMe ? 'bg-amber-500/10 dark:bg-amber-500/20 font-bold border-l-4 border-amber-500' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'} transition">
                 <td class="px-5 py-4 text-center font-extrabold text-slate-400">#${rank}</td>
                 <td class="px-5 py-4 font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                     ${u.username} ${isMe ? '<span class="text-[9px] bg-amber-500 text-slate-900 px-2 py-0.5 rounded-md font-black">YOU</span>' : ''}
                 </td>
-                <td class="px-4 py-4 text-center font-medium text-slate-500">${u.targetYear || '2027'}</td>
+                <td class="px-4 py-4 text-center">${rankBadgeHTML}</td>
                 <td class="px-4 py-4 text-center font-bold text-rose-600">
                     ${focusNeeds > 0 ? `<span class="bg-rose-100 dark:bg-rose-950/50 text-rose-600 px-2.5 py-1 rounded-full text-xs"><i class="fa-solid fa-triangle-exclamation"></i> ${focusNeeds}</span>` : '<span class="text-slate-400">-</span>'}
                 </td>
@@ -1212,11 +1328,20 @@ function renderLeaderboardFromData(data) {
         `;
     });
 
-    // Update Sticky Banner
+    // Update Sticky User Banner
     const myStats = calculateUserXP();
+    const myLvl = getStudentLevel(myStats.totalXP);
     if (document.getElementById('stickyUserRank')) document.getElementById('stickyUserRank').textContent = myRank;
     if (document.getElementById('stickyUsername')) document.getElementById('stickyUsername').innerHTML = `${userProfile.username} <span class="bg-amber-500 text-slate-900 text-[9px] px-2 py-0.5 rounded font-black">YOU</span>`;
     if (document.getElementById('stickyUserExamYear')) document.getElementById('stickyUserExamYear').textContent = `${userProfile.examType} Target ${userProfile.targetYear}`;
+    
+    if (document.getElementById('stickyUserRankTag')) {
+        const tagEl = document.getElementById('stickyUserRankTag');
+        tagEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${myLvl.bg} ${myLvl.color} border ${myLvl.border}`;
+        if (document.getElementById('stickyUserRankTagIcon')) document.getElementById('stickyUserRankTagIcon').className = `fa-solid ${myLvl.icon} text-[9px]`;
+        if (document.getElementById('stickyUserRankTagTitle')) document.getElementById('stickyUserRankTagTitle').textContent = myLvl.title;
+    }
+
     if (document.getElementById('stickyUserMastered')) document.getElementById('stickyUserMastered').textContent = `${myStats.completedSubtopics} Topics`;
     if (document.getElementById('stickyUserFocus')) document.getElementById('stickyUserFocus').textContent = `${myStats.focusCount} Topics`;
     if (document.getElementById('stickyUserXp')) document.getElementById('stickyUserXp').textContent = `${myStats.totalXP} XP`;
@@ -1304,9 +1429,9 @@ window.importData = function(event) {
 window.resetAllData = function() {
     if (confirm(`Reset all ${userProfile.examType} syllabus and PYQ progress?`)) {
         if (userProfile.examType === 'NEET') {
-            neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
+            neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
         } else {
-            jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, timestamps: {} };
+            jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
         }
         syncUserToFirebase();
         closeSyncModal();
