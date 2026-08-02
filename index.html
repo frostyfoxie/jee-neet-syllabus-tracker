@@ -83,7 +83,8 @@
         
         html.dark select, 
         html.dark input[type="text"],
-        html.dark input[type="password"] { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+        html.dark input[type="password"],
+        html.dark textarea { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
         html.dark select option { background-color: #0f172a !important; color: #f8fafc !important; }
 
         html.dark .badge-mastered { background: rgba(16,185,129,0.15) !important; color: #34d399 !important; border-color: rgba(16,185,129,0.3) !important; }
@@ -92,7 +93,8 @@
         html.dark .badge-unexplored { background: rgba(100,116,139,0.15) !important; color: #cbd5e1 !important; border-color: rgba(100,116,139,0.3) !important; }
 
         html.dark #syncModal > div, 
-        html.dark #pyqModal > div { background-color: #111827 !important; border-color: #1f293d !important; color: #f8fafc !important; }
+        html.dark #pyqModal > div,
+        html.dark #chapterNoteModal > div { background-color: #111827 !important; border-color: #1f293d !important; color: #f8fafc !important; }
     </style>
 </head>
 <body class="bg-slate-50/60 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
@@ -157,15 +159,34 @@
         <!-- TAB 1: VISUAL ANALYTICS DASHBOARD -->
         <section id="sec-dashboard" class="tab-content space-y-8">
             
-            <!-- Welcome Motivation Header Card -->
+            <!-- Welcome Motivation & Level Progression Card -->
             <div class="bg-gradient-to-br from-blue-50/90 via-indigo-50/40 to-slate-50 dark:from-slate-900 dark:via-slate-800/80 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
                 <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-                    <div class="max-w-2xl">
-                        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold mb-3 border border-blue-200 dark:border-blue-800">
-                            <i class="fa-solid fa-bullseye text-blue-600" id="bannerExamIcon"></i> <span id="bannerYearTag">Target JEE 2027</span>
-                        </span>
+                    <div class="max-w-2xl space-y-3">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800">
+                                <i class="fa-solid fa-bullseye text-blue-600" id="bannerExamIcon"></i> <span id="bannerYearTag">Target JEE 2027</span>
+                            </span>
+                            
+                            <!-- Metallic Rank Badge Tag -->
+                            <span id="dashboardRankBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-slate-500/10 text-slate-500 border border-slate-500/30">
+                                <i class="fa-solid fa-shield text-[11px]" id="dashboardRankIcon"></i> <span id="dashboardRankTitle">Bronze I</span>
+                            </span>
+                        </div>
+
                         <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug">Work hard in silence, let the rank do the talking.</h2>
-                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2">Track progress cleanly, solve PYQs, and let spaced repetition keep your core concepts fresh.</p>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Track progress cleanly, solve PYQs, and let spaced repetition keep your core concepts fresh.</p>
+
+                        <!-- Level Progression Bar -->
+                        <div class="pt-2 max-w-md">
+                            <div class="flex justify-between items-center text-[11px] font-extrabold mb-1">
+                                <span class="text-slate-500" id="levelProgressLabel">Level Progress</span>
+                                <span class="text-brand-600 dark:text-blue-400" id="levelProgressXpText">0 / 200 XP</span>
+                            </div>
+                            <div class="w-full bg-slate-200/80 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                                <div id="levelProgressBar" class="bg-gradient-to-r from-brand-500 to-indigo-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Quick Summary Counters -->
@@ -315,7 +336,12 @@
                             <span class="text-xs font-black text-slate-900 dark:text-white flex items-center gap-2" id="stickyUsername">
                                 Guest Aspirant <span class="bg-amber-500 text-slate-900 text-[9px] px-2 py-0.5 rounded font-black">YOU</span>
                             </span>
-                            <span class="text-[11px] text-slate-500 font-medium" id="stickyUserExamYear">Target 2027</span>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span class="text-[11px] text-slate-500 font-medium" id="stickyUserExamYear">Target 2027</span>
+                                <span id="stickyUserRankTag" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-500/10 text-slate-500 border border-slate-500/30">
+                                    <i class="fa-solid fa-shield text-[9px]" id="stickyUserRankTagIcon"></i> <span id="stickyUserRankTagTitle">Bronze I</span>
+                                </span>
+                            </div>
                         </div>
                     </div>
                     <div class="flex items-center gap-6 text-xs font-bold">
@@ -332,7 +358,7 @@
                             <tr>
                                 <th class="px-5 py-3.5 text-center w-20">Rank</th>
                                 <th class="px-5 py-3.5">Student Aspirant</th>
-                                <th class="px-4 py-3.5 text-center">Target Year</th>
+                                <th class="px-4 py-3.5 text-center">Rank Tier</th>
                                 <th class="px-4 py-3.5 text-center text-rose-600"><i class="fa-solid fa-triangle-exclamation"></i> Focus Zone</th>
                                 <th class="px-4 py-3.5 text-center text-emerald-600"><i class="fa-solid fa-circle-check"></i> Mastered</th>
                                 <th class="px-4 py-3.5 text-center">Syllabus XP</th>
@@ -381,7 +407,7 @@
                                 <th class="px-4 py-4 text-center">Weak Zone</th>
                                 <th class="px-4 py-4 text-center">PYQ %</th>
                                 <th class="px-5 py-4 text-center min-w-[150px]">Health Status</th>
-                                <th class="px-4 py-4 text-center">PYQs</th>
+                                <th class="px-4 py-4 text-center">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="chapters-tbody" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
@@ -434,6 +460,34 @@
         </section>
 
     </main>
+
+    <!-- CHAPTER NOTE / MISTAKE VAULT MODAL -->
+    <div id="chapterNoteModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative space-y-4">
+            <button onclick="closeChapterNoteModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 text-amber-600 flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                </div>
+                <div class="pr-6">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white line-clamp-1" id="chapterNoteModalTitle">Chapter Mistake Vault</h3>
+                    <p class="text-xs text-slate-500">Log key warnings, formula traps, or personal notes</p>
+                </div>
+            </div>
+
+            <div>
+                <textarea id="chapterNoteTextarea" rows="5" placeholder="e.g. Watch out for sign conventions in optics! Messed up u=-g twice in vertical circular motion..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-xs font-medium focus:outline-none focus:border-amber-500 shadow-inner resize-none"></textarea>
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-3.5 text-xs">
+                <button onclick="clearChapterNote()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-rose-600 border border-slate-200 dark:border-slate-700">Clear Note</button>
+                <button onclick="saveChapterNote()" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-2xl font-black text-xs shadow-xs transition">Save Personal Note</button>
+            </div>
+        </div>
+    </div>
 
     <!-- EXAM-SPECIFIC PYQ MODAL -->
     <div id="pyqModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
