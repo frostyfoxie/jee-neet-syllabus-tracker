@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DoubtEngine — Student-Led Doubt Community</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        },
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; transition: background-color 0.3s ease; }
+        html.dark { color-scheme: dark; }
+        html.dark body { background-color: #0b0f19 !important; color: #f8fafc !important; }
+        html.dark header { background-color: rgba(15, 23, 42, 0.8) !important; border-color: rgba(30, 41, 59, 0.8) !important; }
+        html.dark .bg-white { background-color: #111827 !important; border-color: rgba(31, 41, 55, 0.8) !important; color: #f8fafc !important; }
+        html.dark input, html.dark select, html.dark textarea { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+    </style>
+</head>
+<body class="bg-slate-50/60 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/60 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+            <div class="flex items-center space-x-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-amber-500 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-brand-500/20">
+                    <i class="fa-solid fa-comments"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">DoubtEngine</h1>
+                    <p class="text-xs text-slate-500 font-medium">By Students • For Students • Run By Students</p>
+                </div>
+            </div>
+
+            <!-- Header Controls -->
+            <div class="flex items-center gap-3 text-xs">
+                <button onclick="toggleTheme()" class="px-3.5 py-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-semibold shadow-xs">
+                    <i id="themeIcon" class="fa-solid fa-sun text-amber-500"></i>
+                </button>
+
+                <div id="authContainer">
+                    <button onclick="openAuthModal()" class="px-4 py-2.5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold transition shadow-md shadow-brand-600/20">
+                        <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Student Login
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN APP CONTAINER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        
+        <!-- HERO BANNER -->
+        <div class="bg-gradient-to-br from-blue-50/90 via-indigo-50/40 to-slate-50 dark:from-slate-900 dark:via-slate-800/80 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-sm">
+            <div>
+                <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold mb-3 border border-indigo-200 dark:border-indigo-800">
+                    <i class="fa-solid fa-crown text-amber-500"></i> Master Solver Club
+                </span>
+                <h2 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Solve Doubts. Earn XP. Unlock Master Status.</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Cross 2,000 XP to gain Golden Badges, priority feeds, and student-community recognition.</p>
+            </div>
+
+            <button onclick="openAskModal()" class="px-6 py-3 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs shadow-lg shadow-brand-600/20 shrink-0">
+                <i class="fa-solid fa-plus mr-1"></i> Ask a Doubt (-5 XP)
+            </button>
+        </div>
+
+        <!-- MAIN LAYOUT -->
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            
+            <!-- LEFT: DOUBTS FEED (3 COLS) -->
+            <div class="lg:col-span-3 space-y-4">
+                <div class="flex items-center justify-between bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs">
+                    <span class="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
+                        <i class="fa-solid fa-fire text-amber-500 mr-1.5"></i> Recent Community Doubts
+                    </span>
+                    <button id="masterPriorityBtn" class="px-3.5 py-1.5 rounded-xl font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-400 border border-amber-300 dark:border-amber-700 text-xs hidden">
+                        <i class="fa-solid fa-star mr-1"></i> Priority Feed Active
+                    </button>
+                </div>
+
+                <div id="doubtsFeedContainer" class="space-y-4">
+                    <!-- Dynamic Doubt Cards Loaded Here -->
+                </div>
+            </div>
+
+            <!-- RIGHT: LEADERBOARD & USER CARD (1 COL) -->
+            <div class="space-y-6">
+                <!-- User Profile Card -->
+                <div id="userProfileCard" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+                    <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Your Student Profile</p>
+                    <h3 class="text-lg font-black text-slate-900 dark:text-white mt-1" id="profileUsername">Guest Student</h3>
+                    <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs">
+                        <span class="text-slate-500 font-medium">Rank Title:</span>
+                        <span class="font-black text-brand-600" id="profileBadge">Aspirant</span>
+                    </div>
+                    <div class="mt-2 flex justify-between items-center text-xs">
+                        <span class="text-slate-500 font-medium">Community XP:</span>
+                        <span class="font-black text-amber-500" id="profileXp">0 XP</span>
+                    </div>
+                </div>
+
+                <!-- Leaderboard -->
+                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
+                    <h3 class="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2 mb-4">
+                        <i class="fa-solid fa-trophy text-amber-500"></i> Top Solvers Leaderboard
+                    </h3>
+                    <div id="leaderboardList" class="space-y-2 text-xs">
+                        <!-- Dynamic Leaderboard Items -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- AUTH MODAL -->
+    <div id="authModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative space-y-4">
+            <button onclick="closeModal('authModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Student Login / Create Account</h3>
+            
+            <form onsubmit="handleAuth(event)" class="space-y-3">
+                <input type="text" id="authUsername" placeholder="Student Username (e.g. Aryan_IIT)" required class="w-full px-4 py-2.5 text-xs rounded-2xl border border-slate-200 focus:outline-none">
+                <input type="password" id="authPassword" placeholder="Password" required class="w-full px-4 py-2.5 text-xs rounded-2xl border border-slate-200 focus:outline-none">
+                
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" onclick="authAction='login'" class="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-bold rounded-2xl">Login</button>
+                    <button type="submit" onclick="authAction='signup'" class="flex-1 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-2xl shadow-md">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ASK DOUBT MODAL -->
+    <div id="askModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative space-y-4">
+            <button onclick="closeModal('askModal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">Ask Your Doubt</h3>
+            
+            <form onsubmit="handlePostDoubt(event)" class="space-y-3">
+                <select id="doubtSubject" required class="w-full px-4 py-2.5 text-xs rounded-2xl border border-slate-200 font-semibold focus:outline-none">
+                    <option value="Physics">Physics</option>
+                    <option value="Physical Chemistry">Physical Chemistry</option>
+                    <option value="Inorganic Chemistry">Inorganic Chemistry</option>
+                    <option value="Organic Chemistry">Organic Chemistry</option>
+                    <option value="Mathematics">Mathematics</option>
+                </select>
+                <input type="text" id="doubtTitle" placeholder="Doubt Title / Question Summary" required class="w-full px-4 py-2.5 text-xs rounded-2xl border border-slate-200 focus:outline-none">
+                <textarea id="doubtBody" rows="4" placeholder="Explain where you are stuck in detail..." required class="w-full px-4 py-2.5 text-xs rounded-2xl border border-slate-200 focus:outline-none"></textarea>
+                
+                <button type="submit" class="w-full py-3 bg-brand-600 text-white text-xs font-extrabold rounded-2xl shadow-md">Post Question (-5 XP)</button>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
