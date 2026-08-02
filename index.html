@@ -40,7 +40,7 @@
         }
     </script>
     
-    <style>
+    <!--style>
         body { 
             font-family: 'Plus Jakarta Sans', sans-serif; 
             transition: background-color 0.3s ease, color 0.3s ease; 
@@ -122,7 +122,95 @@
 
         html.dark #pyqModal > div,
         html.dark #chapterNoteModal > div { background-color: #111827 !important; border-color: #1f293d !important; color: #f8fafc !important; }
+</style-->
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            transition: background-color 0.3s ease, color 0.3s ease; 
+        }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+        .progress-ring-circle { transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1); transform: rotate(-90deg); transform-origin: 50% 50%; }
+        
+        /* Ultra-Clean Metallic Panel with Animated Gloss Effect */
+        .metallic-panel {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 250, 252, 0.85) 100%);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        html.dark .metallic-panel {
+            background: linear-gradient(135deg, rgba(17, 24, 39, 0.95) 0%, rgba(15, 23, 42, 0.9) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+        .metallic-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: glossSweep 6s ease-in-out infinite;
+            pointer-events: none;
+        }
+        html.dark .metallic-panel::before {
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+        }
+        @keyframes glossSweep {
+            0% { left: -100%; }
+            25% { left: 100%; }
+            100% { left: 100%; }
+        }
+
+        /* Spacious, Minimalist Pill Badges */
+        .badge-mastered { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .badge-developing { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .badge-focus { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+        .badge-unexplored { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+        /* Interactive UI Card Motion */
+        .ui-card { transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        .ui-card:hover { transform: translateY(-2px); }
+
+        /* Dark Mode Styling Overrides */
+        html.dark { color-scheme: dark; }
+        html.dark body { background-color: #0b0f19 !important; color: #f8fafc !important; }
+        html.dark header { background-color: rgba(15, 23, 42, 0.8) !important; border-color: rgba(30, 41, 59, 0.8) !important; }
+        
+        html.dark .bg-white, 
+        html.dark .bg-white\/90, 
+        html.dark .bg-white\/95 { background-color: #111827 !important; border-color: rgba(31, 41, 55, 0.8) !important; color: #f8fafc !important; }
+        html.dark .bg-slate-50, 
+        html.dark .bg-slate-50\/50,
+        html.dark .bg-slate-100\/90 { background-color: #0f172a !important; color: #f1f5f9 !important; }
+        html.dark .bg-slate-100 { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+        html.dark .border-slate-200, 
+        html.dark .border-slate-300 { border-color: rgba(31, 41, 55, 0.8) !important; }
+        
+        html.dark .text-slate-900, 
+        html.dark .text-slate-800,
+        html.dark .text-slate-700 { color: #f1f5f9 !important; }
+        html.dark .text-slate-600, 
+        html.dark .text-slate-500 { color: #94a3b8 !important; }
+        
+        html.dark select, 
+        html.dark input[type="text"],
+        html.dark input[type="password"],
+        html.dark textarea { background-color: #1e293b !important; color: #f8fafc !important; border-color: #334155 !important; }
+        html.dark select option { background-color: #0f172a !important; color: #f8fafc !important; }
+
+        html.dark .badge-mastered { background: rgba(16,185,129,0.15) !important; color: #34d399 !important; border-color: rgba(16,185,129,0.3) !important; }
+        html.dark .badge-developing { background: rgba(245,158,11,0.15) !important; color: #fbbf24 !important; border-color: rgba(245,158,11,0.3) !important; }
+        html.dark .badge-focus { background: rgba(244,63,94,0.15) !important; color: #fb7185 !important; border-color: rgba(244,63,94,0.3) !important; }
+        html.dark .badge-unexplored { background: rgba(100,116,139,0.15) !important; color: #cbd5e1 !important; border-color: rgba(100,116,139,0.3) !important; }
+
+        html.dark #pyqModal > div,
+        html.dark #chapterNoteModal > div { background-color: #111827 !important; border-color: #1f293d !important; color: #f8fafc !important; }
     </style>
+
+    
 </head>
 <body class="bg-slate-50/60 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
 
