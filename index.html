@@ -44,36 +44,31 @@
         body { 
             font-family: 'Plus Jakarta Sans', sans-serif; 
             transition: background-color 0.3s ease, color 0.3s ease; 
-            /* Gorgeous Light Mode Background Gradient (Soft Blue / Lavender / Pink tint) */
-            background: linear-gradient(135deg, #f0f4ff 0%, #faf5ff 50%, #fff1f2 100%);
-            background-attachment: fixed;
         }
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
         .progress-ring-circle { transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1); transform: rotate(-90deg); transform-origin: 50% 50%; }
         
-        /* Metallic Panel with Animated Gloss Effect (Stunning Gradient for Light Mode, Untouched for Dark) */
+        /* Metallic Panel with Animated Gloss Effect */
         .metallic-panel {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(244, 240, 255, 0.85) 50%, rgba(255, 241, 242, 0.85) 100%);
+            background: linear-gradient(135deg, rgba(240, 246, 255, 0.9) 0%, rgba(248, 240, 252, 0.85) 50%, rgba(238, 242, 255, 0.9) 100%);
             border: 1px solid rgba(255, 255, 255, 0.9);
-            box-shadow: 0 12px 35px -10px rgba(120, 119, 198, 0.15), inset 0 1px 0 rgba(255,255,255,0.95);
+            box-shadow: 0 12px 35px -10px rgba(99, 102, 241, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
             position: relative;
             overflow: hidden;
-            backdrop-filter: blur(10px);
         }
         html.dark .metallic-panel {
             background: linear-gradient(135deg, rgba(17, 24, 39, 0.95) 0%, rgba(15, 23, 42, 0.9) 100%);
             border: 1px solid rgba(255, 255, 255, 0.08);
             box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
-            backdrop-filter: none;
         }
         .metallic-panel::before {
             content: '';
             position: absolute;
             top: 0; left: -100%;
             width: 100%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
             animation: glossSweep 6s ease-in-out infinite;
             pointer-events: none;
         }
@@ -93,9 +88,9 @@
         .ui-card { transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
         .ui-card:hover { transform: translateY(-2px); }
 
-        /* Dark Mode Styling Overrides (Strictly UNCHANGED) */
+        /* Dark Mode Styling Overrides */
         html.dark { color-scheme: dark; }
-        html.dark body { background: #0b0f19 !important; color: #f8fafc !important; }
+        html.dark body { background-color: #0b0f19 !important; color: #f8fafc !important; }
         html.dark header { background-color: rgba(15, 23, 42, 0.8) !important; border-color: rgba(30, 41, 59, 0.8) !important; }
         
         html.dark .bg-white, 
@@ -129,7 +124,7 @@
         html.dark #chapterNoteModal > div { background-color: #111827 !important; border-color: #1f293d !important; color: #f8fafc !important; }
     </style>
 </head>
-<body class="text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+<body class="bg-slate-50/60 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
 
     <!-- TOP HEADER -->
     <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/60 shadow-xs transition-all">
@@ -156,17 +151,17 @@
 
                 <!-- Global Action Toolbar -->
                 <div class="flex items-center flex-wrap gap-2.5 text-xs">
-                    <button id="themeToggleBtn" onclick="toggleTheme()" class="px-4 py-2.5 rounded-2xl bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80 shadow-xs transition-all duration-200 flex items-center gap-2 font-semibold">
+                    <button id="themeToggleBtn" onclick="toggleTheme()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 shadow-xs transition-all duration-200 flex items-center gap-2 font-semibold">
                         <i id="themeIcon" class="fa-solid fa-sun text-amber-500 text-sm"></i>
                         <span id="themeText">Light</span>
                     </button>
 
-                    <button onclick="openSyncModal()" class="px-4 py-2.5 rounded-2xl bg-white/90 hover:bg-white text-slate-700 border border-slate-200/80 shadow-xs transition-all duration-200 flex items-center gap-2 font-bold">
+                    <button onclick="openSyncModal()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 shadow-xs transition-all duration-200 flex items-center gap-2 font-bold">
                         <i class="fa-solid fa-circle-user text-brand-600 text-sm" id="userIcon"></i>
                         <span id="userProfileDisplay" class="text-brand-600 dark:text-blue-400">Account: Student</span>
                     </button>
 
-                    <div class="flex items-center gap-1 bg-white/90 border border-slate-200/80 rounded-2xl p-1 shadow-xs">
+                    <div class="flex items-center gap-1 bg-white border border-slate-200/80 rounded-2xl p-1 shadow-xs">
                         <button onclick="exportData()" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" title="Export Backup">
                             <i class="fa-solid fa-download text-emerald-600"></i>
                         </button>
@@ -215,7 +210,7 @@
                                 <span class="text-slate-500" id="levelProgressLabel">Level Progress</span>
                                 <span class="text-brand-600 dark:text-blue-400" id="levelProgressXpText">0 / 200 XP</span>
                             </div>
-                            <div class="w-full bg-white/70 dark:bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-200/50 dark:border-slate-700">
+                            <div class="w-full bg-slate-200/80 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
                                 <div id="levelProgressBar" class="bg-gradient-to-r from-brand-500 to-indigo-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
                             </div>
                         </div>
@@ -259,7 +254,7 @@
                     </div>
                     <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
                         <svg class="w-full h-full" viewBox="0 0 100 100">
-                            <circle class="text-slate-200/80 dark:text-slate-800" stroke-width="8" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
+                            <circle class="text-slate-200 dark:text-slate-800" stroke-width="8" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
                             <circle id="ring-overall" class="text-brand-600 progress-ring-circle" stroke-width="8" stroke-dasharray="238.76" stroke-dashoffset="238.76" stroke-linecap="round" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
                         </svg>
                         <span class="absolute text-sm font-black text-slate-900 dark:text-white" id="ring-overall-text">0%</span>
@@ -275,7 +270,7 @@
                     </div>
                     <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
                         <svg class="w-full h-full" viewBox="0 0 100 100">
-                            <circle class="text-slate-200/80 dark:text-slate-800" stroke-width="8" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
+                            <circle class="text-slate-200 dark:text-slate-800" stroke-width="8" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
                             <circle id="ring-pyq" class="text-emerald-500 progress-ring-circle" stroke-width="8" stroke-dasharray="238.76" stroke-dashoffset="238.76" stroke-linecap="round" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
                         </svg>
                         <span class="absolute text-sm font-black text-emerald-600" id="ring-pyq-text">0%</span>
@@ -290,7 +285,7 @@
                             <div class="flex justify-between font-bold mb-1.5 text-emerald-700 dark:text-emerald-400">
                                 <span>Mastered</span> <span id="bar-mastered-pct">0%</span>
                             </div>
-                            <div class="w-full bg-white/80 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden border border-slate-200/40">
+                            <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
                                 <div id="bar-mastered" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
                             </div>
                         </div>
@@ -298,7 +293,7 @@
                             <div class="flex justify-between font-bold mb-1.5 text-amber-700 dark:text-amber-400">
                                 <span>Developing</span> <span id="bar-developing-pct">0%</span>
                             </div>
-                            <div class="w-full bg-white/80 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden border border-slate-200/40">
+                            <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
                                 <div id="bar-developing" class="bg-amber-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
                             </div>
                         </div>
@@ -311,14 +306,14 @@
 
             <!-- Spectrum Breakdown Table -->
             <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
-                <div class="px-7 py-5 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between bg-white/50 dark:bg-slate-800/40">
+                <div class="px-7 py-5 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/40">
                     <h2 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
                         <i class="fa-solid fa-shapes text-brand-600" id="spectrumIcon"></i> Subject Spectrum Summary
                     </h2>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200">
-                        <thead class="bg-white/70 dark:bg-slate-800/70 uppercase font-bold border-b border-slate-200/80 dark:border-slate-800">
+                        <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase font-bold border-b border-slate-200/80 dark:border-slate-800">
                             <tr>
                                 <th class="px-6 py-4">Subject</th>
                                 <th class="px-4 py-4 text-center">Subtopics</th>
@@ -354,7 +349,7 @@
                         </div>
                     </div>
                     
-                    <div class="bg-white/80 dark:bg-slate-800/80 px-5 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3 shadow-xs">
+                    <div class="bg-slate-50 dark:bg-slate-800/80 px-5 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
                         <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Your Score:</span>
                         <span class="text-2xl font-black text-amber-600" id="userXpScoreDisplay">0 XP</span>
                     </div>
@@ -384,9 +379,9 @@
                 </div>
 
                 <!-- Leaderboard Table Container -->
-                <div class="bg-white/60 dark:bg-slate-800/40 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 max-h-[520px] overflow-y-auto custom-scrollbar">
+                <div class="bg-slate-50/50 dark:bg-slate-800/40 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 max-h-[520px] overflow-y-auto custom-scrollbar">
                     <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200">
-                        <thead class="bg-white/90 dark:bg-slate-800 uppercase font-bold border-b border-slate-200/80 dark:border-slate-700 sticky top-0 z-20 backdrop-blur-md">
+                        <thead class="bg-slate-100/90 dark:bg-slate-800 uppercase font-bold border-b border-slate-200/80 dark:border-slate-700 sticky top-0 z-20 backdrop-blur-md">
                             <tr>
                                 <th class="px-5 py-3.5 text-center w-20">Rank</th>
                                 <th class="px-5 py-3.5">Student Aspirant</th>
@@ -418,8 +413,8 @@
                 </div>
                 
                 <div class="flex items-center gap-3">
-                    <input type="text" id="chapterSearch" oninput="renderChaptersTable()" placeholder="Search chapter..." class="bg-white/90 border border-slate-200/80 rounded-2xl px-4 py-2.5 text-xs w-48 sm:w-64 shadow-xs focus:outline-none focus:border-brand-500">
-                    <select id="subjectFilter" onchange="renderChaptersTable()" class="bg-white/90 border border-slate-200/80 rounded-2xl px-4 py-2.5 text-xs font-semibold shadow-xs focus:outline-none focus:border-brand-500">
+                    <input type="text" id="chapterSearch" oninput="renderChaptersTable()" placeholder="Search chapter..." class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 text-xs w-48 sm:w-64 shadow-xs focus:outline-none focus:border-brand-500">
+                    <select id="subjectFilter" onchange="renderChaptersTable()" class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 text-xs font-semibold shadow-xs focus:outline-none focus:border-brand-500">
                         <option value="ALL">All Subjects</option>
                     </select>
                 </div>
@@ -428,7 +423,7 @@
             <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200">
-                        <thead class="bg-white/70 dark:bg-slate-800/70 uppercase font-bold border-b border-slate-200/80 dark:border-slate-800">
+                        <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase font-bold border-b border-slate-200/80 dark:border-slate-800">
                             <tr>
                                 <th class="px-5 py-4">Subject</th>
                                 <th class="px-5 py-4 min-w-[200px]">Chapter Name</th>
@@ -457,12 +452,12 @@
                 </div>
 
                 <div class="flex items-center flex-wrap gap-2.5 text-xs">
-                    <div class="flex items-center bg-white/80 dark:bg-slate-800 rounded-2xl p-1 border border-slate-200 dark:border-slate-700 shadow-xs">
+                    <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-2xl p-1 border border-slate-200 dark:border-slate-700">
                         <button onclick="expandAllChapters()" class="px-3 py-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-700 font-bold transition shadow-xs">Expand</button>
                         <button onclick="collapseAllChapters()" class="px-3 py-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-700 font-bold transition shadow-xs">Collapse</button>
                     </div>
 
-                    <select id="filterStatus" onchange="renderSubjectSubtopics()" class="bg-white/90 border border-slate-200/80 rounded-2xl px-3.5 py-2.5 font-semibold shadow-xs focus:outline-none">
+                    <select id="filterStatus" onchange="renderSubjectSubtopics()" class="bg-white border border-slate-200/80 rounded-2xl px-3.5 py-2.5 font-semibold shadow-xs focus:outline-none">
                         <option value="ALL">All Statuses</option>
                         <option value="Unexplored">⚪ Unexplored</option>
                         <option value="In Progress">⚡ In Progress</option>
@@ -471,14 +466,14 @@
                         <option value="Mastered">🟢 Mastered</option>
                     </select>
 
-                    <input type="text" id="subtopicSearch" oninput="renderSubjectSubtopics()" placeholder="Search concept..." class="bg-white/90 border border-slate-200/80 rounded-2xl px-3.5 py-2.5 w-44 shadow-xs focus:outline-none">
+                    <input type="text" id="subtopicSearch" oninput="renderSubjectSubtopics()" placeholder="Search concept..." class="bg-white border border-slate-200/80 rounded-2xl px-3.5 py-2.5 w-44 shadow-xs focus:outline-none">
                 </div>
             </div>
 
             <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-700 dark:text-slate-200">
-                        <thead class="bg-white/70 dark:bg-slate-800/70 uppercase text-xs font-bold border-b border-slate-200/80 dark:border-slate-800">
+                        <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase text-xs font-bold border-b border-slate-200/80 dark:border-slate-800">
                             <tr>
                                 <th class="px-6 py-4 min-w-[300px]">Subtopic / Concept</th>
                                 <th class="px-4 py-4 text-center min-w-[200px]">Mastery Status</th>
@@ -511,11 +506,11 @@
             </div>
 
             <div>
-                <textarea id="chapterNoteTextarea" rows="5" placeholder="e.g. Watch out for sign conventions in optics! Messed up u=-g twice in vertical circular motion..." class="w-full bg-white/90 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-xs font-medium focus:outline-none focus:border-amber-500 shadow-inner resize-none"></textarea>
+                <textarea id="chapterNoteTextarea" rows="5" placeholder="e.g. Watch out for sign conventions in optics! Messed up u=-g twice in vertical circular motion..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-xs font-medium focus:outline-none focus:border-amber-500 shadow-inner resize-none"></textarea>
             </div>
 
             <div class="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-3.5 text-xs">
-                <button onclick="clearChapterNote()" class="px-3.5 py-2 rounded-xl bg-white/90 dark:bg-slate-800 font-bold text-rose-600 border border-slate-200 dark:border-slate-700">Clear Note</button>
+                <button onclick="clearChapterNote()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-rose-600 border border-slate-200 dark:border-slate-700">Clear Note</button>
                 <button onclick="saveChapterNote()" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-2xl font-black text-xs shadow-xs transition">Save Personal Note</button>
             </div>
         </div>
@@ -539,7 +534,7 @@
             </div>
 
             <!-- JEE Dual Mode Tabs (Auto-Hidden in NEET Mode) -->
-            <div id="pyqJeeTabGroup" class="flex rounded-2xl bg-white/80 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs">
+            <div id="pyqJeeTabGroup" class="flex rounded-2xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs">
                 <button id="pyqTabMains" onclick="switchPyqExamType('mains')" class="flex-1 py-2.5 font-bold rounded-xl transition bg-white dark:bg-slate-700 text-brand-600 shadow-xs flex items-center justify-center gap-1.5">
                     JEE Mains <span id="pyqMainsBadge" class="bg-brand-100 dark:bg-blue-900 text-[10px] px-2 py-0.5 rounded-full font-black">0</span>
                 </button>
@@ -561,8 +556,8 @@
 
             <div class="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-3.5 text-xs">
                 <div class="flex items-center gap-1.5">
-                    <button onclick="pyqModalSelectAll()" class="px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-800 font-bold text-[11px] border border-slate-200 dark:border-slate-700">Select All</button>
-                    <button onclick="pyqModalClearAll()" class="px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-800 font-bold text-[11px] text-rose-600 border border-slate-200 dark:border-slate-700">Clear</button>
+                    <button onclick="pyqModalSelectAll()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-[11px] border border-slate-200 dark:border-slate-700">Select All</button>
+                    <button onclick="pyqModalClearAll()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-[11px] text-rose-600 border border-slate-200 dark:border-slate-700">Clear</button>
                 </div>
                 <button onclick="savePyqModal()" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-2xl font-black text-xs shadow-xs transition">Save Progress</button>
             </div>
@@ -601,7 +596,7 @@
                     <div>
                         <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">Target Exam Stream:</label>
                         <div class="grid grid-cols-2 gap-3">
-                            <label class="cursor-pointer border-2 border-brand-500 bg-brand-50/70 dark:bg-blue-950/30 p-3 rounded-2xl flex items-center gap-2.5 text-xs font-bold text-brand-700 dark:text-brand-300 shadow-xs">
+                            <label class="cursor-pointer border-2 border-brand-500 bg-brand-50/50 dark:bg-blue-950/30 p-3 rounded-2xl flex items-center gap-2.5 text-xs font-bold text-brand-700 dark:text-brand-300">
                                 <input type="radio" name="examStreamInput" value="JEE" checked class="text-brand-600 focus:ring-0">
                                 <span><i class="fa-solid fa-atom text-brand-600"></i> JEE Aspirant</span>
                             </label>
@@ -614,24 +609,24 @@
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Student Username:</label>
-                        <input type="text" id="syncUsernameInput" required placeholder="e.g. Aryan_IIT" class="bg-white/90 border border-slate-200/80 rounded-2xl px-4 py-2.5 text-sm w-full focus:outline-none focus:border-brand-500 shadow-xs">
+                        <input type="text" id="syncUsernameInput" required placeholder="e.g. Aryan_IIT" class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 text-sm w-full focus:outline-none focus:border-brand-500">
                     </div>
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Password / Secret PIN:</label>
-                        <input type="password" id="syncPasswordInput" required placeholder="••••••••" class="bg-white/90 border border-slate-200/80 rounded-2xl px-4 py-2.5 text-sm w-full focus:outline-none focus:border-brand-500 shadow-xs">
+                        <input type="password" id="syncPasswordInput" required placeholder="••••••••" class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 text-sm w-full focus:outline-none focus:border-brand-500">
                     </div>
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Target Exam Year:</label>
-                        <select id="syncYearInput" required class="bg-white/90 border border-slate-200/80 rounded-2xl px-4 py-2.5 text-sm w-full font-semibold focus:outline-none focus:border-brand-500 shadow-xs">
+                        <select id="syncYearInput" required class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 text-sm w-full font-semibold focus:outline-none focus:border-brand-500">
                             <option value="2027">Target 2027</option>
                             <option value="2028">Target 2028</option>
                         </select>
                     </div>
 
                     <div class="pt-2 flex justify-end gap-2.5">
-                        <button type="button" onclick="closeSyncModal()" class="px-4 py-2.5 bg-white/90 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl text-xs font-bold transition border border-slate-200">Explore Guest</button>
+                        <button type="button" onclick="closeSyncModal()" class="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl text-xs font-bold transition">Explore Guest</button>
                         <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-2xl text-xs font-bold transition shadow-md shadow-brand-600/20">Login & Sync</button>
                     </div>
                 </form>
@@ -644,7 +639,7 @@
                 <form onsubmit="handleUpdatePassword(event)" class="space-y-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">New Password:</label>
-                        <input type="password" id="newPasswordInput" required placeholder="Enter new secret PIN" class="bg-white/90 border border-slate-200/80 rounded-2xl px-4 py-2 text-xs w-full shadow-xs">
+                        <input type="password" id="newPasswordInput" required placeholder="Enter new secret PIN" class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2 text-xs w-full">
                     </div>
                     <button type="submit" class="px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold">Update Password</button>
                 </form>
@@ -654,7 +649,7 @@
                 <form onsubmit="handleRenameUsername(event)" class="space-y-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Change Username:</label>
-                        <input type="text" id="newUsernameInput" required placeholder="Enter new username" class="bg-white/90 border border-slate-200/80 rounded-2xl px-4 py-2 text-xs w-full shadow-xs">
+                        <input type="text" id="newUsernameInput" required placeholder="Enter new username" class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2 text-xs w-full">
                     </div>
                     <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold">Migrate & Rename</button>
                 </form>
@@ -671,7 +666,7 @@
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs">
-                    <button onclick="handleLogout()" class="px-4 py-2 bg-white/90 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-bold hover:bg-slate-200 border border-slate-200">
+                    <button onclick="handleLogout()" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-bold hover:bg-slate-200">
                         <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout Account
                     </button>
                     <button onclick="resetAllData()" class="text-rose-600 hover:underline font-semibold">Reset Progress Only</button>
@@ -685,7 +680,7 @@
     </div>
 
     <!-- FOOTER -->
-    <footer class="mt-auto py-6 text-center text-xs text-slate-400 border-t border-slate-200/60 dark:border-slate-800 bg-white/30 dark:bg-slate-900/40 backdrop-blur-sm">
+    <footer class="mt-auto py-6 text-center text-xs text-slate-400 border-t border-slate-200/60 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40">
         <p>Created by <a href="https://instagram.com/oneinagoogolplex._" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 hover:underline">@oneinagoogolplex._</a></p>
     </footer>
 
