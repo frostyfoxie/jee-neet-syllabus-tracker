@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <!-- Background Gradient (Blue to Purple) -->
+    <linearGradient id="appLogoBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5" />
+      <stop offset="50%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#9333EA" />
+    </linearGradient>
+
+    <!-- Inner Flame Soft Highlight -->
+    <linearGradient id="innerFlame" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1" />
+      <stop offset="100%" stop-color="#F3E8FF" stop-opacity="0.9" />
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle Rounded Container -->
+  <rect x="0" y="0" width="100" height="100" rx="30" ry="30" fill="url(#appLogoBg)" />
+
+  <!-- Outer Flame Silhouette -->
+  <path d="M 50 18 
+           C 53 32, 64 35, 68 44 
+           C 73 54, 71 67, 63 74 
+           C 55 81, 42 81, 35 73 
+           C 27 65, 29 51, 37 43 
+           C 38 42, 41 40, 42 42 
+           C 41 47, 43 51, 47 52 
+           C 44 42, 45 32, 50 18 Z" 
+        fill="url(#innerFlame)" />
+
+  <!-- Inner Flame Notch -->
+  <path d="M 50 48 
+           C 52 56, 58 58, 59 63 
+           C 60 68, 56 73, 50 73 
+           C 44 73, 41 68, 43 62 
+           C 45 57, 48 54, 50 48 Z" 
+        fill="#6366F1" opacity="0.35" />
+</svg>
