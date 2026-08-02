@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <!-- Vibrant Purple Gradient for Small Size Visibility -->
+    <linearGradient id="vibrantPurpleFlame" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#6B21A8" />   <!-- Deep Purple Base -->
+      <stop offset="50%" stop-color="#9333EA" />  <!-- Bright Purple Body -->
+      <stop offset="100%" stop-color="#C084FC" /> <!-- Neon Light Purple Tip -->
+    </linearGradient>
+
+    <!-- Inner Core Contrast Accent -->
+    <linearGradient id="innerPurpleCore" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#E9D5FF" />
+      <stop offset="100%" stop-color="#F3E8FF" />
+    </linearGradient>
+
+    <!-- Soft Drop Shadow Filter for Visibility on Light BG -->
+    <filter id="purpleGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#7E22CE" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Main Flame Body in Purple Shades -->
+  <path filter="url(#purpleGlow)" 
+        d="M 50 12 
+           C 54 28, 67 32, 72 43 
+           C 78 55, 75 70, 65 78 
+           C 55 86, 40 86, 31 77 
+           C 22 68, 24 52, 34 43 
+           C 36 41, 39 40, 40 42 
+           C 39 48, 41 52, 46 53 
+           C 42 41, 44 29, 50 12 Z" 
+        fill="url(#vibrantPurpleFlame)" />
+
+  <!-- Inner High-Contrast Flame Notch -->
+  <path d="M 50 46 
+           C 53 55, 60 57, 61 63 
+           C 62 69, 57 75, 50 75 
+           C 43 75, 39 69, 42 62 
+           C 44 56, 48 53, 50 46 Z" 
+        fill="url(#innerPurpleCore)" />
+</svg>
