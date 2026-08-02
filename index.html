@@ -50,6 +50,34 @@
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
         .progress-ring-circle { transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1); transform: rotate(-90deg); transform-origin: 50% 50%; }
         
+        /* Metallic Panel with Animated Gloss Effect */
+        .metallic-panel {
+            background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(241,245,249,0.9) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9);
+            position: relative;
+            overflow: hidden;
+        }
+        html.dark .metallic-panel {
+            background: linear-gradient(135deg, rgba(17, 24, 39, 0.95) 0%, rgba(15, 23, 42, 0.9) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+        .metallic-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+            animation: glossSweep 6s ease-in-out infinite;
+            pointer-events: none;
+        }
+        @keyframes glossSweep {
+            0% { left: -100%; }
+            25% { left: 100%; }
+            100% { left: 100%; }
+        }
+
         /* Spacious, Minimalist Pill Badges */
         .badge-mastered { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
         .badge-developing { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -92,7 +120,6 @@
         html.dark .badge-focus { background: rgba(244,63,94,0.15) !important; color: #fb7185 !important; border-color: rgba(244,63,94,0.3) !important; }
         html.dark .badge-unexplored { background: rgba(100,116,139,0.15) !important; color: #cbd5e1 !important; border-color: rgba(100,116,139,0.3) !important; }
 
-        html.dark #syncModal > div, 
         html.dark #pyqModal > div,
         html.dark #chapterNoteModal > div { background-color: #111827 !important; border-color: #1f293d !important; color: #f8fafc !important; }
     </style>
@@ -100,7 +127,7 @@
 <body class="bg-slate-50/60 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
 
     <!-- TOP HEADER -->
-    <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-xl border-b border-slate-200/60 shadow-xs transition-all">
+    <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/60 shadow-xs transition-all">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
             <div class="flex items-center justify-between flex-wrap gap-4">
                 
@@ -160,7 +187,7 @@
         <section id="sec-dashboard" class="tab-content space-y-8">
             
             <!-- Welcome Motivation & Level Progression Card -->
-            <div class="bg-gradient-to-br from-blue-50/90 via-indigo-50/40 to-slate-50 dark:from-slate-900 dark:via-slate-800/80 dark:to-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
+            <div class="metallic-panel rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
                 <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
                     <div class="max-w-2xl space-y-3">
                         <div class="flex items-center gap-2.5 flex-wrap">
@@ -212,14 +239,14 @@
 
             <!-- Smart Spaced Repetition & Target Guidance Row -->
             <div id="spacedRepetitionContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div id="smartGuidanceCard" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between ui-card"></div>
-                <div id="spacedRepetitionCard" class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm flex flex-col justify-between ui-card"></div>
+                <div id="smartGuidanceCard" class="metallic-panel rounded-3xl p-6 shadow-sm flex flex-col justify-between ui-card"></div>
+                <div id="spacedRepetitionCard" class="metallic-panel rounded-3xl p-6 shadow-sm flex flex-col justify-between ui-card"></div>
             </div>
 
             <!-- Visual Progress Rings & Analytics Gauges -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <!-- Syllabus Completion Ring -->
-                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-7 rounded-3xl flex items-center justify-between shadow-sm ui-card">
+                <div class="metallic-panel p-6 sm:p-7 rounded-3xl flex items-center justify-between shadow-sm ui-card">
                     <div>
                         <span class="text-xs font-extrabold text-slate-400 uppercase tracking-wider block mb-1">Syllabus Progress</span>
                         <h3 class="text-3xl font-black text-slate-900 dark:text-white" id="stat-overall-comp">0%</h3>
@@ -227,7 +254,7 @@
                     </div>
                     <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
                         <svg class="w-full h-full" viewBox="0 0 100 100">
-                            <circle class="text-slate-100 dark:text-slate-800" stroke-width="8" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
+                            <circle class="text-slate-200 dark:text-slate-800" stroke-width="8" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
                             <circle id="ring-overall" class="text-brand-600 progress-ring-circle" stroke-width="8" stroke-dasharray="238.76" stroke-dashoffset="238.76" stroke-linecap="round" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
                         </svg>
                         <span class="absolute text-sm font-black text-slate-900 dark:text-white" id="ring-overall-text">0%</span>
@@ -235,7 +262,7 @@
                 </div>
 
                 <!-- PYQ Solved Ring -->
-                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-7 rounded-3xl flex items-center justify-between shadow-sm ui-card">
+                <div class="metallic-panel p-6 sm:p-7 rounded-3xl flex items-center justify-between shadow-sm ui-card">
                     <div>
                         <span class="text-xs font-extrabold text-slate-400 uppercase tracking-wider block mb-1">PYQ Coverage</span>
                         <h3 class="text-3xl font-black text-emerald-600" id="stat-overall-pyq">0%</h3>
@@ -243,7 +270,7 @@
                     </div>
                     <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
                         <svg class="w-full h-full" viewBox="0 0 100 100">
-                            <circle class="text-slate-100 dark:text-slate-800" stroke-width="8" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
+                            <circle class="text-slate-200 dark:text-slate-800" stroke-width="8" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
                             <circle id="ring-pyq" class="text-emerald-500 progress-ring-circle" stroke-width="8" stroke-dasharray="238.76" stroke-dashoffset="238.76" stroke-linecap="round" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
                         </svg>
                         <span class="absolute text-sm font-black text-emerald-600" id="ring-pyq-text">0%</span>
@@ -251,7 +278,7 @@
                 </div>
 
                 <!-- Mastery Status Distribution -->
-                <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-7 rounded-3xl shadow-sm flex flex-col justify-between ui-card">
+                <div class="metallic-panel p-6 sm:p-7 rounded-3xl shadow-sm flex flex-col justify-between ui-card">
                     <span class="text-xs font-extrabold text-slate-400 uppercase tracking-wider block mb-3">Mastery Status</span>
                     <div class="space-y-4 text-xs">
                         <div>
@@ -278,7 +305,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5" id="subject-cards-container"></div>
 
             <!-- Spectrum Breakdown Table -->
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+            <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
                 <div class="px-7 py-5 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/40">
                     <h2 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
                         <i class="fa-solid fa-shapes text-brand-600" id="spectrumIcon"></i> Subject Spectrum Summary
@@ -306,7 +333,7 @@
 
         <!-- TAB 2: LIVE ISOLATED LEADERBOARD -->
         <section id="sec-leaderboard" class="tab-content space-y-6 hidden">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+            <div class="metallic-panel rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
                 
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-slate-800">
                     <div class="flex items-center gap-4">
@@ -374,7 +401,7 @@
 
         <!-- TAB 3: CHAPTER HEALTH DIAGNOSTIC -->
         <section id="sec-chapters" class="tab-content space-y-6 hidden">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+            <div class="metallic-panel rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
                 <div class="flex items-center gap-3.5">
                     <div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 border border-rose-200 dark:border-rose-800">
                         <i class="fa-solid fa-heart-pulse text-lg"></i>
@@ -393,7 +420,7 @@
                 </div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+            <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200">
                         <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase font-bold border-b border-slate-200/80 dark:border-slate-800">
@@ -418,7 +445,7 @@
 
         <!-- SUBJECT TRACKER VIEW -->
         <section id="sec-subject-view" class="tab-content space-y-6 hidden">
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+            <div class="metallic-panel rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
                 <div class="flex items-center gap-3">
                     <h2 id="subjectViewTitle" class="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2.5"></h2>
                     <span id="subjectProgressBadge" class="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 px-3.5 py-1.5 rounded-full text-xs font-bold">0% Done</span>
@@ -443,7 +470,7 @@
                 </div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
+            <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-700 dark:text-slate-200">
                         <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase text-xs font-bold border-b border-slate-200/80 dark:border-slate-800">
@@ -463,7 +490,7 @@
 
     <!-- CHAPTER NOTE / MISTAKE VAULT MODAL -->
     <div id="chapterNoteModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative space-y-4">
+        <div class="metallic-panel rounded-3xl max-w-lg w-full p-6 shadow-2xl relative space-y-4">
             <button onclick="closeChapterNoteModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
@@ -491,7 +518,7 @@
 
     <!-- EXAM-SPECIFIC PYQ MODAL -->
     <div id="pyqModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl relative space-y-4">
+        <div class="metallic-panel rounded-3xl max-w-md w-full p-6 shadow-2xl relative space-y-4">
             <button onclick="closePyqModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
@@ -539,7 +566,7 @@
 
     <!-- ADVANCED ACCOUNT HUB & DUAL-EXAM LOGIN MODAL -->
     <div id="syncModal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl relative space-y-5">
+        <div class="metallic-panel rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl relative space-y-5">
             
             <button onclick="closeSyncModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1">
                 <i class="fa-solid fa-xmark text-lg"></i>
