@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <!-- High-Contrast Vibrant Purple Gradient for Small Sizes -->
+    <linearGradient id="purpleFlameGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#581C87" />   <!-- Dark Violet Base for Edge Definition -->
+      <stop offset="45%" stop-color="#9333EA" />  <!-- Rich Vibrant Purple -->
+      <stop offset="100%" stop-color="#C084FC" /> <!-- Bright Lilac Tip -->
+    </linearGradient>
+
+    <!-- Inner Core for High Contrast -->
+    <linearGradient id="purpleCoreGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#E9D5FF" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+
+    <!-- Soft Drop Shadow to Pop on Light/White Backgrounds -->
+    <filter id="purpleShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#6B21A8" flood-opacity="0.4" />
+    </filter>
+  </defs>
+
+  <!-- Outer Main Flame in Purple Shade -->
+  <path filter="url(#purpleShadow)" 
+        d="M 50 10 
+           C 54 27, 68 31, 73 43 
+           C 79 56, 76 72, 65 80 
+           C 55 88, 39 88, 29 79 
+           C 20 69, 22 52, 33 42 
+           C 35 40, 38 39, 39 41 
+           C 38 47, 40 51, 45 52 
+           C 41 39, 43 27, 50 10 Z" 
+        fill="url(#purpleFlameGrad)" />
+
+  <!-- Inner Flame Core (Crisp White/Pastel Purple for Clarity) -->
+  <path d="M 50 45 
+           C 53 54, 60 56, 61 62 
+           C 62 68, 57 74, 50 74 
+           C 43 74, 39 68, 41 61 
+           C 43 55, 48 52, 50 45 Z" 
+        fill="url(#purpleCoreGrad)" />
+</svg>
