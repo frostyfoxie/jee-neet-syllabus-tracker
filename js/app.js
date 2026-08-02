@@ -247,18 +247,18 @@ function calculateUserXP(state = getActiveState(), stream = userProfile.examType
 
                 if (revs.length > 0) {
                     revisedCount++;
-                    syllabusXP += (revs.length * 10); // +10 XP per revision tier (R1, R2, R3)
+                    syllabusXP += (revs.length * 10);
                 }
 
                 if (status === 'Mastered') {
                     masteredCount++;
                     completedSubtopics++;
-                    syllabusXP += 50; // Scaled to 50 XP
+                    syllabusXP += 50;
                 } else if (status === 'Developing') {
                     developingCount++;
-                    syllabusXP += 20; // Scaled to 20 XP
+                    syllabusXP += 20;
                 } else if (status === 'In Progress') {
-                    syllabusXP += 10; // Scaled to 10 XP
+                    syllabusXP += 10;
                 } else if (status === 'Focus Needed' || isFocus) {
                     focusCount++;
                 }
@@ -277,7 +277,7 @@ function calculateUserXP(state = getActiveState(), stream = userProfile.examType
 
             // Calculate Chapter Notes XP
             if (state.chapterNotes && state.chapterNotes[chap.name] && state.chapterNotes[chap.name].trim().length > 0) {
-                notesXP += 5; // +5 XP for logging a chapter mistake/note
+                notesXP += 5;
             }
         });
     });
@@ -570,7 +570,7 @@ function renderDashboard() {
         const maxPyqForSub = activeSyllabus[sub].length * (userProfile.examType === 'NEET' ? 10 : 20);
 
         subjectCardsHTML += `
-            <div onclick="switchSubjectTab('${sub}')" class="cursor-pointer bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all duration-300 ui-card flex flex-col justify-between">
+            <div onclick="switchSubjectTab('${sub}')" class="cursor-pointer metallic-panel rounded-3xl p-5 shadow-xs hover:shadow-md transition-all duration-300 ui-card flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between mb-4">
                         <span class="w-10 h-10 rounded-2xl bg-gradient-to-tr ${meta.bg} text-white flex items-center justify-center font-bold text-sm shadow-xs">
@@ -796,7 +796,7 @@ window.renderSubjectSubtopics = function() {
     });
 
     if (document.getElementById('subjectProgressBadge')) {
-        document.getElementById('subjectProgressBadge').textContent = `${totalSubInSub > 0 ? Math.round((completedSubtargeting / totalSubInSub) * 100) : 0}% Done`;
+        document.getElementById('subjectProgressBadge').textContent = `${totalSubInSub > 0 ? Math.round((completedSubInSub / totalSubInSub) * 100) : 0}% Done`;
     }
     tbody.innerHTML = html || `<tr><td colspan="3" class="px-6 py-8 text-center text-slate-400">No topics match filters.</td></tr>`;
 };
