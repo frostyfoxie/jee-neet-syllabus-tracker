@@ -16,12 +16,12 @@
                 extend: {
                     colors: {
                         brand: {
-                            50: '#eff6ff',
-                            100: '#dbeafe',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8',
-                            900: '#1e3a8a',
+                            50: '#f0f3ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
                         },
                         neet: {
                             50: '#ecfdf5',
@@ -45,46 +45,124 @@
             font-family: 'Plus Jakarta Sans', sans-serif; 
             transition: background-color 0.3s ease, color 0.3s ease; 
         }
+
+        /* Ambient Mesh Background for Ultra-Premium Light Mode */
+        html.light body {
+            background-color: #f8fafc !important;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 45%),
+                radial-gradient(at 100% 0%, rgba(236, 72, 153, 0.14) 0px, transparent 45%),
+                radial-gradient(at 50% 100%, rgba(168, 85, 247, 0.12) 0px, transparent 50%) !important;
+            background-attachment: fixed !important;
+        }
+
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
         .progress-ring-circle { transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1); transform: rotate(-90deg); transform-origin: 50% 50%; }
         
-        /* Metallic Panel with Animated Gloss Effect */
-        .metallic-panel {
-            background: linear-gradient(135deg, rgba(240, 246, 255, 0.9) 0%, rgba(248, 240, 252, 0.85) 50%, rgba(238, 242, 255, 0.9) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.9);
-            box-shadow: 0 12px 35px -10px rgba(99, 102, 241, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        /* Aurora Frosted Glass Panels (Light Mode) */
+        html.light .metallic-panel {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.88) 0%, rgba(250, 245, 255, 0.78) 100%) !important;
+            backdrop-filter: blur(16px) saturate(180%) !important;
+            -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+            border: 1px solid rgba(192, 132, 252, 0.28) !important;
+            box-shadow: 
+                0 10px 30px -10px rgba(168, 85, 247, 0.1),
+                0 4px 12px -2px rgba(236, 72, 153, 0.05),
+                inset 0 1px 1px 0 rgba(255, 255, 255, 0.95) !important;
             position: relative;
             overflow: hidden;
         }
-        html.dark .metallic-panel {
-            background: linear-gradient(135deg, rgba(17, 24, 39, 0.95) 0%, rgba(15, 23, 42, 0.9) 100%);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
-        }
-        .metallic-panel::before {
+
+        html.light .metallic-panel::before {
             content: '';
             position: absolute;
             top: 0; left: -100%;
             width: 100%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+            background: linear-gradient(90deg, transparent, rgba(236, 72, 153, 0.15), rgba(99, 102, 241, 0.15), transparent) !important;
             animation: glossSweep 6s ease-in-out infinite;
             pointer-events: none;
         }
+
+        /* Dark Mode Metallic Panel Base Override */
+        html.dark .metallic-panel {
+            background: linear-gradient(135deg, rgba(17, 24, 39, 0.95) 0%, rgba(15, 23, 42, 0.9) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+            position: relative;
+            overflow: hidden;
+        }
+        html.dark .metallic-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: glossSweep 6s ease-in-out infinite;
+            pointer-events: none;
+        }
+
         @keyframes glossSweep {
             0% { left: -100%; }
             25% { left: 100%; }
             100% { left: 100%; }
         }
 
-        /* Spacious, Minimalist Pill Badges */
+        /* Vibrant Translucent Pill Badges for Light Mode */
+        html.light .badge-mastered { 
+            background: rgba(16, 185, 129, 0.12) !important; 
+            color: #047857 !important; 
+            border: 1px solid rgba(16, 185, 129, 0.3) !important; 
+            padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; 
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; 
+            backdrop-filter: blur(4px);
+        }
+        html.light .badge-developing { 
+            background: rgba(245, 158, 11, 0.12) !important; 
+            color: #b45309 !important; 
+            border: 1px solid rgba(245, 158, 11, 0.3) !important; 
+            padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; 
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; 
+            backdrop-filter: blur(4px);
+        }
+        html.light .badge-focus { 
+            background: rgba(244, 63, 94, 0.12) !important; 
+            color: #be123c !important; 
+            border: 1px solid rgba(244, 63, 94, 0.3) !important; 
+            padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; 
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; 
+            backdrop-filter: blur(4px);
+        }
+        html.light .badge-unexplored { 
+            background: rgba(148, 163, 184, 0.12) !important; 
+            color: #475569 !important; 
+            border: 1px solid rgba(148, 163, 184, 0.3) !important; 
+            padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; 
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px; 
+            backdrop-filter: blur(4px);
+        }
+
+        /* Default Pill Badge Definitions for Dark Mode */
         .badge-mastered { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
         .badge-developing { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
         .badge-focus { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
         .badge-unexplored { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
-        /* Interactive UI Card Motion */
+        /* Buttery Smooth Spring Physics & Electric Glow Drops on Hover */
+        html.light .ui-card { 
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                        box-shadow 0.35s ease, 
+                        border-color 0.35s ease !important; 
+        }
+        html.light .ui-card:hover { 
+            transform: translateY(-4px) scale(1.01) !important; 
+            border-color: rgba(236, 72, 153, 0.45) !important;
+            box-shadow: 
+                0 18px 36px -10px rgba(168, 85, 247, 0.28),
+                0 0 22px 0 rgba(236, 72, 153, 0.18) !important;
+        }
+
         .ui-card { transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
         .ui-card:hover { transform: translateY(-2px); }
 
@@ -124,25 +202,25 @@
         html.dark #chapterNoteModal > div { background-color: #111827 !important; border-color: #1f293d !important; color: #f8fafc !important; }
     </style>
 </head>
-<body class="bg-slate-50/60 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+<body class="bg-slate-50/60 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-purple-500 selection:text-white">
 
     <!-- TOP HEADER -->
-    <header class="sticky top-0 z-40 bg-white/85 backdrop-blur-xl border-b border-slate-200/60 shadow-xs transition-all">
+    <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-purple-200/40 dark:border-slate-800 shadow-xs transition-all">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
             <div class="flex items-center justify-between flex-wrap gap-4">
                 
                 <!-- Logo & Stream Tag -->
                 <div class="flex items-center space-x-3.5">
-                    <div id="appLogoBadge" class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-amber-500 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-brand-500/20">
+                    <div id="appLogoBadge" class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-purple-500/25">
                         <i class="fa-solid fa-fire text-xl"></i>
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight" id="appTitleText">JEE Tracker</h1>
-                            <span id="activeExamPill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 uppercase tracking-wider">JEE MODE</span>
+                            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight" id="appTitleText">JEE Tracker</h1>
+                            <span id="activeExamPill" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-purple-500/10 to-pink-500/10 text-purple-700 dark:text-purple-300 border border-purple-300/40 uppercase tracking-wider">JEE MODE</span>
                         </div>
                         <p class="text-xs text-slate-500 flex items-center gap-2 font-medium mt-0.5">
-                            <span class="text-amber-600 dark:text-amber-400 font-bold" id="targetYearDisplay">Target 2027</span>
+                            <span class="text-purple-600 dark:text-purple-400 font-bold" id="targetYearDisplay">Target 2027</span>
                             <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                             <span id="syncStatus" class="text-emerald-600 dark:text-emerald-400 font-semibold">Synced</span>
                         </p>
@@ -151,21 +229,21 @@
 
                 <!-- Global Action Toolbar -->
                 <div class="flex items-center flex-wrap gap-2.5 text-xs">
-                    <button id="themeToggleBtn" onclick="toggleTheme()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 shadow-xs transition-all duration-200 flex items-center gap-2 font-semibold">
+                    <button id="themeToggleBtn" onclick="toggleTheme()" class="px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-slate-800 hover:bg-white text-slate-700 dark:text-slate-200 border border-purple-200/50 dark:border-slate-700 shadow-xs transition-all duration-200 flex items-center gap-2 font-semibold">
                         <i id="themeIcon" class="fa-solid fa-sun text-amber-500 text-sm"></i>
                         <span id="themeText">Light</span>
                     </button>
 
-                    <button onclick="openSyncModal()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 shadow-xs transition-all duration-200 flex items-center gap-2 font-bold">
-                        <i class="fa-solid fa-circle-user text-brand-600 text-sm" id="userIcon"></i>
-                        <span id="userProfileDisplay" class="text-brand-600 dark:text-blue-400">Account: Student</span>
+                    <button onclick="openSyncModal()" class="px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-slate-800 hover:bg-white text-slate-700 dark:text-slate-200 border border-purple-200/50 dark:border-slate-700 shadow-xs transition-all duration-200 flex items-center gap-2 font-bold">
+                        <i class="fa-solid fa-circle-user text-purple-600 dark:text-purple-400 text-sm" id="userIcon"></i>
+                        <span id="userProfileDisplay" class="text-purple-600 dark:text-purple-400">Account: Student</span>
                     </button>
 
-                    <div class="flex items-center gap-1 bg-white border border-slate-200/80 rounded-2xl p-1 shadow-xs">
-                        <button onclick="exportData()" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" title="Export Backup">
+                    <div class="flex items-center gap-1 bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl p-1 shadow-xs">
+                        <button onclick="exportData()" class="p-2 rounded-xl hover:bg-purple-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="Export Backup">
                             <i class="fa-solid fa-download text-emerald-600"></i>
                         </button>
-                        <label class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition cursor-pointer" title="Import Backup">
+                        <label class="p-2 rounded-xl hover:bg-purple-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition cursor-pointer" title="Import Backup">
                             <i class="fa-solid fa-upload text-sky-600"></i>
                             <input type="file" id="importFileInput" onchange="importData(event)" class="hidden" accept=".json">
                         </label>
@@ -174,7 +252,7 @@
             </div>
 
             <!-- Dynamic Stream-Based Tab Navigation Bar -->
-            <div id="dynamicTabNav" class="mt-4 flex space-x-2 overflow-x-auto custom-scrollbar pb-1 text-xs border-t border-slate-200/60 pt-3">
+            <div id="dynamicTabNav" class="mt-4 flex space-x-2 overflow-x-auto custom-scrollbar pb-1 text-xs border-t border-purple-200/40 dark:border-slate-800 pt-3">
                 <!-- Tabs generated dynamically by app.js based on JEE / NEET -->
             </div>
         </div>
@@ -187,12 +265,12 @@
         <section id="sec-dashboard" class="tab-content space-y-8">
             
             <!-- Welcome Motivation & Level Progression Card -->
-            <div class="metallic-panel rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
+            <div class="metallic-panel rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs">
                 <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
                     <div class="max-w-2xl space-y-3">
                         <div class="flex items-center gap-2.5 flex-wrap">
-                            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800">
-                                <i class="fa-solid fa-bullseye text-blue-600" id="bannerExamIcon"></i> <span id="bannerYearTag">Target JEE 2027</span>
+                            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-500/10 text-purple-700 dark:text-purple-300 text-xs font-bold border border-purple-300/40 dark:border-purple-800">
+                                <i class="fa-solid fa-bullseye text-purple-600 dark:text-purple-400" id="bannerExamIcon"></i> <span id="bannerYearTag">Target JEE 2027</span>
                             </span>
                             
                             <!-- Metallic Rank Badge Tag -->
@@ -208,25 +286,25 @@
                         <div class="pt-2 max-w-md">
                             <div class="flex justify-between items-center text-[11px] font-extrabold mb-1">
                                 <span class="text-slate-500" id="levelProgressLabel">Level Progress</span>
-                                <span class="text-brand-600 dark:text-blue-400" id="levelProgressXpText">0 / 200 XP</span>
+                                <span class="text-purple-600 dark:text-purple-400" id="levelProgressXpText">0 / 200 XP</span>
                             </div>
-                            <div class="w-full bg-slate-200/80 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
-                                <div id="levelProgressBar" class="bg-gradient-to-r from-brand-500 to-indigo-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            <div class="w-full bg-slate-200/70 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                                <div id="levelProgressBar" class="bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Quick Summary Counters -->
                     <div class="flex items-center gap-3 shrink-0">
-                        <div class="text-center px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-xs">
+                        <div class="text-center px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-purple-100 dark:border-slate-700 shadow-xs">
                             <span class="block text-2xl font-black text-emerald-600" id="stat-mastered-count">0</span>
                             <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Mastered</span>
                         </div>
-                        <div class="text-center px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-xs">
+                        <div class="text-center px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-purple-100 dark:border-slate-700 shadow-xs">
                             <span class="block text-2xl font-black text-amber-600" id="stat-developing-count">0</span>
                             <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Developing</span>
                         </div>
-                        <div class="text-center px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-xs">
+                        <div class="text-center px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-purple-100 dark:border-slate-700 shadow-xs">
                             <span class="block text-2xl font-black text-rose-600" id="stat-focus-count">0</span>
                             <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Focus</span>
                         </div>
@@ -234,19 +312,19 @@
                 </div>
 
                 <!-- Dynamic Live Exam Countdowns Grid -->
-                <div id="examCountdownContainer" class="pt-4 border-t border-slate-200/60 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+                <div id="examCountdownContainer" class="pt-4 border-t border-purple-200/40 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
             </div>
 
             <!-- Smart Spaced Repetition & Target Guidance Row -->
             <div id="spacedRepetitionContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div id="smartGuidanceCard" class="metallic-panel rounded-3xl p-6 shadow-sm flex flex-col justify-between ui-card"></div>
-                <div id="spacedRepetitionCard" class="metallic-panel rounded-3xl p-6 shadow-sm flex flex-col justify-between ui-card"></div>
+                <div id="smartGuidanceCard" class="metallic-panel rounded-3xl p-6 shadow-xs flex flex-col justify-between ui-card"></div>
+                <div id="spacedRepetitionCard" class="metallic-panel rounded-3xl p-6 shadow-xs flex flex-col justify-between ui-card"></div>
             </div>
 
             <!-- Visual Progress Rings & Analytics Gauges -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <!-- Syllabus Completion Ring -->
-                <div class="metallic-panel p-6 sm:p-7 rounded-3xl flex items-center justify-between shadow-sm ui-card">
+                <div class="metallic-panel p-6 sm:p-7 rounded-3xl flex items-center justify-between shadow-xs ui-card">
                     <div>
                         <span class="text-xs font-extrabold text-slate-400 uppercase tracking-wider block mb-1">Syllabus Progress</span>
                         <h3 class="text-3xl font-black text-slate-900 dark:text-white" id="stat-overall-comp">0%</h3>
@@ -255,14 +333,14 @@
                     <div class="relative w-28 h-28 flex items-center justify-center shrink-0">
                         <svg class="w-full h-full" viewBox="0 0 100 100">
                             <circle class="text-slate-200 dark:text-slate-800" stroke-width="8" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
-                            <circle id="ring-overall" class="text-brand-600 progress-ring-circle" stroke-width="8" stroke-dasharray="238.76" stroke-dashoffset="238.76" stroke-linecap="round" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
+                            <circle id="ring-overall" class="text-purple-600 progress-ring-circle" stroke-width="8" stroke-dasharray="238.76" stroke-dashoffset="238.76" stroke-linecap="round" stroke="currentColor" fill="transparent" r="38" cx="50" cy="50" />
                         </svg>
                         <span class="absolute text-sm font-black text-slate-900 dark:text-white" id="ring-overall-text">0%</span>
                     </div>
                 </div>
 
                 <!-- PYQ Solved Ring -->
-                <div class="metallic-panel p-6 sm:p-7 rounded-3xl flex items-center justify-between shadow-sm ui-card">
+                <div class="metallic-panel p-6 sm:p-7 rounded-3xl flex items-center justify-between shadow-xs ui-card">
                     <div>
                         <span class="text-xs font-extrabold text-slate-400 uppercase tracking-wider block mb-1">PYQ Coverage</span>
                         <h3 class="text-3xl font-black text-emerald-600" id="stat-overall-pyq">0%</h3>
@@ -278,14 +356,14 @@
                 </div>
 
                 <!-- Mastery Status Distribution -->
-                <div class="metallic-panel p-6 sm:p-7 rounded-3xl shadow-sm flex flex-col justify-between ui-card">
+                <div class="metallic-panel p-6 sm:p-7 rounded-3xl shadow-xs flex flex-col justify-between ui-card">
                     <span class="text-xs font-extrabold text-slate-400 uppercase tracking-wider block mb-3">Mastery Status</span>
                     <div class="space-y-4 text-xs">
                         <div>
                             <div class="flex justify-between font-bold mb-1.5 text-emerald-700 dark:text-emerald-400">
                                 <span>Mastered</span> <span id="bar-mastered-pct">0%</span>
                             </div>
-                            <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                            <div class="w-full bg-slate-200/60 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
                                 <div id="bar-mastered" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
                             </div>
                         </div>
@@ -293,7 +371,7 @@
                             <div class="flex justify-between font-bold mb-1.5 text-amber-700 dark:text-amber-400">
                                 <span>Developing</span> <span id="bar-developing-pct">0%</span>
                             </div>
-                            <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                            <div class="w-full bg-slate-200/60 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden">
                                 <div id="bar-developing" class="bg-amber-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
                             </div>
                         </div>
@@ -305,15 +383,15 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5" id="subject-cards-container"></div>
 
             <!-- Spectrum Breakdown Table -->
-            <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
-                <div class="px-7 py-5 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/40">
+            <div class="metallic-panel rounded-3xl overflow-hidden shadow-xs">
+                <div class="px-7 py-5 border-b border-purple-200/40 dark:border-slate-800 flex items-center justify-between bg-white/40 dark:bg-slate-800/40">
                     <h2 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
-                        <i class="fa-solid fa-shapes text-brand-600" id="spectrumIcon"></i> Subject Spectrum Summary
+                        <i class="fa-solid fa-shapes text-purple-600 dark:text-purple-400" id="spectrumIcon"></i> Subject Spectrum Summary
                     </h2>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200">
-                        <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase font-bold border-b border-slate-200/80 dark:border-slate-800">
+                        <thead class="bg-purple-500/5 dark:bg-slate-800/70 uppercase font-bold border-b border-purple-200/40 dark:border-slate-800">
                             <tr>
                                 <th class="px-6 py-4">Subject</th>
                                 <th class="px-4 py-4 text-center">Subtopics</th>
@@ -325,7 +403,7 @@
                                 <th class="px-4 py-4 text-center">PYQ %</th>
                             </tr>
                         </thead>
-                        <tbody id="dashboard-subject-tbody" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
+                        <tbody id="dashboard-subject-tbody" class="divide-y divide-purple-200/30 dark:divide-slate-800"></tbody>
                     </table>
                 </div>
             </div>
@@ -333,9 +411,9 @@
 
         <!-- TAB 2: LIVE ISOLATED LEADERBOARD -->
         <section id="sec-leaderboard" class="tab-content space-y-6 hidden">
-            <div class="metallic-panel rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+            <div class="metallic-panel rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
                 
-                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-slate-800">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-purple-200/40 dark:border-slate-800">
                     <div class="flex items-center gap-4">
                         <div class="w-13 h-13 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 flex items-center justify-center font-black text-2xl shadow-xs">
                             <i class="fa-solid fa-trophy"></i>
@@ -343,20 +421,20 @@
                         <div>
                             <div class="flex items-center gap-2">
                                 <h2 class="text-xl font-black text-slate-900 dark:text-white tracking-tight" id="leaderboardHeaderTitle">JEE Live Leaderboard</h2>
-                                <span id="leaderboardStreamPill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 uppercase">JEE</span>
+                                <span id="leaderboardStreamPill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 uppercase">JEE</span>
                             </div>
                             <p class="text-xs text-slate-500 mt-0.5">Ranked by overall study XP (Syllabus completion + PYQ sets solved)</p>
                         </div>
                     </div>
                     
-                    <div class="bg-slate-50 dark:bg-slate-800/80 px-5 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
+                    <div class="bg-white/80 dark:bg-slate-800/80 px-5 py-3 rounded-2xl border border-purple-200/50 dark:border-slate-700 flex items-center gap-3">
                         <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Your Score:</span>
                         <span class="text-2xl font-black text-amber-600" id="userXpScoreDisplay">0 XP</span>
                     </div>
                 </div>
 
                 <!-- STICKY "YOU" USER BANNER -->
-                <div id="stickyUserRankCard" class="bg-gradient-to-r from-amber-500/15 via-brand-500/10 to-amber-500/15 border-2 border-amber-500/50 rounded-2xl p-4 shadow-sm flex items-center justify-between flex-wrap gap-4">
+                <div id="stickyUserRankCard" class="bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-amber-500/10 border-2 border-purple-300/50 dark:border-amber-500/50 rounded-2xl p-4 shadow-xs flex items-center justify-between flex-wrap gap-4">
                     <div class="flex items-center gap-3.5">
                         <span class="text-lg font-black text-amber-600 dark:text-amber-400" id="stickyUserRank">#--</span>
                         <div>
@@ -379,9 +457,9 @@
                 </div>
 
                 <!-- Leaderboard Table Container -->
-                <div class="bg-slate-50/50 dark:bg-slate-800/40 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 max-h-[520px] overflow-y-auto custom-scrollbar">
+                <div class="bg-white/50 dark:bg-slate-800/40 rounded-2xl overflow-hidden border border-purple-200/40 dark:border-slate-800 max-h-[520px] overflow-y-auto custom-scrollbar">
                     <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200">
-                        <thead class="bg-slate-100/90 dark:bg-slate-800 uppercase font-bold border-b border-slate-200/80 dark:border-slate-700 sticky top-0 z-20 backdrop-blur-md">
+                        <thead class="bg-purple-500/5 dark:bg-slate-800 uppercase font-bold border-b border-purple-200/40 dark:border-slate-700 sticky top-0 z-20 backdrop-blur-md">
                             <tr>
                                 <th class="px-5 py-3.5 text-center w-20">Rank</th>
                                 <th class="px-5 py-3.5">Student Aspirant</th>
@@ -393,7 +471,7 @@
                                 <th class="px-5 py-3.5 text-right">Total XP</th>
                             </tr>
                         </thead>
-                        <tbody id="leaderboardTbody" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
+                        <tbody id="leaderboardTbody" class="divide-y divide-purple-200/30 dark:divide-slate-800"></tbody>
                     </table>
                 </div>
             </div>
@@ -401,7 +479,7 @@
 
         <!-- TAB 3: CHAPTER HEALTH DIAGNOSTIC -->
         <section id="sec-chapters" class="tab-content space-y-6 hidden">
-            <div class="metallic-panel rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+            <div class="metallic-panel rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
                 <div class="flex items-center gap-3.5">
                     <div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 border border-rose-200 dark:border-rose-800">
                         <i class="fa-solid fa-heart-pulse text-lg"></i>
@@ -413,17 +491,17 @@
                 </div>
                 
                 <div class="flex items-center gap-3">
-                    <input type="text" id="chapterSearch" oninput="renderChaptersTable()" placeholder="Search chapter..." class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 text-xs w-48 sm:w-64 shadow-xs focus:outline-none focus:border-brand-500">
-                    <select id="subjectFilter" onchange="renderChaptersTable()" class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 text-xs font-semibold shadow-xs focus:outline-none focus:border-brand-500">
+                    <input type="text" id="chapterSearch" oninput="renderChaptersTable()" placeholder="Search chapter..." class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl px-4 py-2.5 text-xs w-48 sm:w-64 shadow-xs focus:outline-none focus:border-purple-500">
+                    <select id="subjectFilter" onchange="renderChaptersTable()" class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl px-4 py-2.5 text-xs font-semibold shadow-xs focus:outline-none focus:border-purple-500">
                         <option value="ALL">All Subjects</option>
                     </select>
                 </div>
             </div>
 
-            <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
+            <div class="metallic-panel rounded-3xl overflow-hidden shadow-xs">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200">
-                        <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase font-bold border-b border-slate-200/80 dark:border-slate-800">
+                        <thead class="bg-purple-500/5 dark:bg-slate-800/70 uppercase font-bold border-b border-purple-200/40 dark:border-slate-800">
                             <tr>
                                 <th class="px-5 py-4">Subject</th>
                                 <th class="px-5 py-4 min-w-[200px]">Chapter Name</th>
@@ -437,7 +515,7 @@
                                 <th class="px-4 py-4 text-center">Actions</th>
                             </tr>
                         </thead>
-                        <tbody id="chapters-tbody" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
+                        <tbody id="chapters-tbody" class="divide-y divide-purple-200/30 dark:divide-slate-800"></tbody>
                     </table>
                 </div>
             </div>
@@ -445,19 +523,19 @@
 
         <!-- SUBJECT TRACKER VIEW -->
         <section id="sec-subject-view" class="tab-content space-y-6 hidden">
-            <div class="metallic-panel rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+            <div class="metallic-panel rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
                 <div class="flex items-center gap-3">
                     <h2 id="subjectViewTitle" class="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2.5"></h2>
-                    <span id="subjectProgressBadge" class="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 px-3.5 py-1.5 rounded-full text-xs font-bold">0% Done</span>
+                    <span id="subjectProgressBadge" class="bg-purple-500/10 border border-purple-300/40 dark:border-purple-800 text-purple-700 dark:text-purple-300 px-3.5 py-1.5 rounded-full text-xs font-bold">0% Done</span>
                 </div>
 
                 <div class="flex items-center flex-wrap gap-2.5 text-xs">
-                    <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-2xl p-1 border border-slate-200 dark:border-slate-700">
-                        <button onclick="expandAllChapters()" class="px-3 py-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-700 font-bold transition shadow-xs">Expand</button>
-                        <button onclick="collapseAllChapters()" class="px-3 py-1.5 rounded-xl hover:bg-white dark:hover:bg-slate-700 font-bold transition shadow-xs">Collapse</button>
+                    <div class="flex items-center bg-white/80 dark:bg-slate-800 rounded-2xl p-1 border border-purple-200/50 dark:border-slate-700">
+                        <button onclick="expandAllChapters()" class="px-3 py-1.5 rounded-xl hover:bg-purple-50 dark:hover:bg-slate-700 font-bold transition shadow-xs">Expand</button>
+                        <button onclick="collapseAllChapters()" class="px-3 py-1.5 rounded-xl hover:bg-purple-50 dark:hover:bg-slate-700 font-bold transition shadow-xs">Collapse</button>
                     </div>
 
-                    <select id="filterStatus" onchange="renderSubjectSubtopics()" class="bg-white border border-slate-200/80 rounded-2xl px-3.5 py-2.5 font-semibold shadow-xs focus:outline-none">
+                    <select id="filterStatus" onchange="renderSubjectSubtopics()" class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 font-semibold shadow-xs focus:outline-none">
                         <option value="ALL">All Statuses</option>
                         <option value="Unexplored">⚪ Unexplored</option>
                         <option value="In Progress">⚡ In Progress</option>
@@ -466,21 +544,21 @@
                         <option value="Mastered">🟢 Mastered</option>
                     </select>
 
-                    <input type="text" id="subtopicSearch" oninput="renderSubjectSubtopics()" placeholder="Search concept..." class="bg-white border border-slate-200/80 rounded-2xl px-3.5 py-2.5 w-44 shadow-xs focus:outline-none">
+                    <input type="text" id="subtopicSearch" oninput="renderSubjectSubtopics()" placeholder="Search concept..." class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 w-44 shadow-xs focus:outline-none">
                 </div>
             </div>
 
-            <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
+            <div class="metallic-panel rounded-3xl overflow-hidden shadow-xs">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-700 dark:text-slate-200">
-                        <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase text-xs font-bold border-b border-slate-200/80 dark:border-slate-800">
+                        <thead class="bg-purple-500/5 dark:bg-slate-800/70 uppercase text-xs font-bold border-b border-purple-200/40 dark:border-slate-800">
                             <tr>
                                 <th class="px-6 py-4 min-w-[300px]">Subtopic / Concept</th>
                                 <th class="px-4 py-4 text-center min-w-[200px]">Mastery Status</th>
                                 <th class="px-4 py-4 text-center min-w-[150px]">Revisions</th>
                             </tr>
                         </thead>
-                        <tbody id="subtopics-tbody" class="divide-y divide-slate-200/70 dark:divide-slate-800/70"></tbody>
+                        <tbody id="subtopics-tbody" class="divide-y divide-purple-200/30 dark:divide-slate-800/70"></tbody>
                     </table>
                 </div>
             </div>
@@ -506,10 +584,10 @@
             </div>
 
             <div>
-                <textarea id="chapterNoteTextarea" rows="5" placeholder="e.g. Watch out for sign conventions in optics! Messed up u=-g twice in vertical circular motion..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 text-xs font-medium focus:outline-none focus:border-amber-500 shadow-inner resize-none"></textarea>
+                <textarea id="chapterNoteTextarea" rows="5" placeholder="e.g. Watch out for sign conventions in optics! Messed up u=-g twice in vertical circular motion..." class="w-full bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl p-4 text-xs font-medium focus:outline-none focus:border-amber-500 shadow-inner resize-none"></textarea>
             </div>
 
-            <div class="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-3.5 text-xs">
+            <div class="flex items-center justify-between border-t border-purple-200/40 dark:border-slate-800 pt-3.5 text-xs">
                 <button onclick="clearChapterNote()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-rose-600 border border-slate-200 dark:border-slate-700">Clear Note</button>
                 <button onclick="saveChapterNote()" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-900 rounded-2xl font-black text-xs shadow-xs transition">Save Personal Note</button>
             </div>
@@ -535,8 +613,8 @@
 
             <!-- JEE Dual Mode Tabs (Auto-Hidden in NEET Mode) -->
             <div id="pyqJeeTabGroup" class="flex rounded-2xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs">
-                <button id="pyqTabMains" onclick="switchPyqExamType('mains')" class="flex-1 py-2.5 font-bold rounded-xl transition bg-white dark:bg-slate-700 text-brand-600 shadow-xs flex items-center justify-center gap-1.5">
-                    JEE Mains <span id="pyqMainsBadge" class="bg-brand-100 dark:bg-blue-900 text-[10px] px-2 py-0.5 rounded-full font-black">0</span>
+                <button id="pyqTabMains" onclick="switchPyqExamType('mains')" class="flex-1 py-2.5 font-bold rounded-xl transition bg-white dark:bg-slate-700 text-purple-600 shadow-xs flex items-center justify-center gap-1.5">
+                    JEE Mains <span id="pyqMainsBadge" class="bg-purple-100 dark:bg-purple-900 text-[10px] px-2 py-0.5 rounded-full font-black">0</span>
                 </button>
                 <button id="pyqTabAdv" onclick="switchPyqExamType('adv')" class="flex-1 py-2.5 font-bold rounded-xl transition text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5">
                     JEE Advanced <span id="pyqAdvBadge" class="bg-amber-100 dark:bg-amber-900 text-[10px] px-2 py-0.5 rounded-full font-black">0</span>
@@ -554,7 +632,7 @@
                 <div class="grid grid-cols-5 gap-2" id="pyqYearsGrid"></div>
             </div>
 
-            <div class="flex items-center justify-between border-t border-slate-200 dark:border-slate-800 pt-3.5 text-xs">
+            <div class="flex items-center justify-between border-t border-purple-200/40 dark:border-slate-800 pt-3.5 text-xs">
                 <div class="flex items-center gap-1.5">
                     <button onclick="pyqModalSelectAll()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-[11px] border border-slate-200 dark:border-slate-700">Select All</button>
                     <button onclick="pyqModalClearAll()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-[11px] text-rose-600 border border-slate-200 dark:border-slate-700">Clear</button>
@@ -573,8 +651,8 @@
             </button>
 
             <!-- Modal Sub-Tabs (Login vs Security vs Danger Zone) -->
-            <div class="flex border-b border-slate-200 dark:border-slate-800 pb-2 gap-4 text-xs font-bold">
-                <button id="modalTab-login" onclick="switchModalTab('login')" class="text-brand-600 border-b-2 border-brand-600 pb-1">Login / Register</button>
+            <div class="flex border-b border-purple-200/40 dark:border-slate-800 pb-2 gap-4 text-xs font-bold">
+                <button id="modalTab-login" onclick="switchModalTab('login')" class="text-purple-600 border-b-2 border-purple-600 pb-1">Login / Register</button>
                 <button id="modalTab-profile" onclick="switchModalTab('profile')" class="text-slate-400 hover:text-slate-600 pb-1">Profile & Security</button>
                 <button id="modalTab-danger" onclick="switchModalTab('danger')" class="text-rose-500 hover:text-rose-700 pb-1">Danger Zone</button>
             </div>
@@ -596,11 +674,11 @@
                     <div>
                         <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">Target Exam Stream:</label>
                         <div class="grid grid-cols-2 gap-3">
-                            <label class="cursor-pointer border-2 border-brand-500 bg-brand-50/50 dark:bg-blue-950/30 p-3 rounded-2xl flex items-center gap-2.5 text-xs font-bold text-brand-700 dark:text-brand-300">
-                                <input type="radio" name="examStreamInput" value="JEE" checked class="text-brand-600 focus:ring-0">
-                                <span><i class="fa-solid fa-atom text-brand-600"></i> JEE Aspirant</span>
+                            <label class="cursor-pointer border-2 border-purple-500 bg-purple-50/50 dark:bg-purple-950/30 p-3 rounded-2xl flex items-center gap-2.5 text-xs font-bold text-purple-700 dark:text-purple-300">
+                                <input type="radio" name="examStreamInput" value="JEE" checked class="text-purple-600 focus:ring-0">
+                                <span><i class="fa-solid fa-atom text-purple-600"></i> JEE Aspirant</span>
                             </label>
-                            <label class="cursor-pointer border-2 border-brand-500 bg-brand-50/50 dark:bg-blue-950/30 p-3 rounded-2xl flex items-center gap-2.5 text-xs font-bold text-brand-700 dark:text-brand-300">
+                            <label class="cursor-pointer border-2 border-purple-500 bg-purple-50/50 dark:bg-purple-950/30 p-3 rounded-2xl flex items-center gap-2.5 text-xs font-bold text-purple-700 dark:text-purple-300">
                                 <input type="radio" name="examStreamInput" value="NEET" class="text-emerald-600 focus:ring-0">
                                 <span><i class="fa-solid fa-dna text-emerald-600"></i> NEET Aspirant</span>
                             </label>
@@ -609,17 +687,17 @@
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Student Username:</label>
-                        <input type="text" id="syncUsernameInput" required placeholder="e.g. Aryan_IIT" class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 text-sm w-full focus:outline-none focus:border-brand-500">
+                        <input type="text" id="syncUsernameInput" required placeholder="e.g. Aryan_IIT" class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl px-4 py-2.5 text-sm w-full focus:outline-none focus:border-purple-500">
                     </div>
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Password / Secret PIN:</label>
-                        <input type="password" id="syncPasswordInput" required placeholder="••••••••" class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 text-sm w-full focus:outline-none focus:border-brand-500">
+                        <input type="password" id="syncPasswordInput" required placeholder="••••••••" class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl px-4 py-2.5 text-sm w-full focus:outline-none focus:border-purple-500">
                     </div>
 
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Target Exam Year:</label>
-                        <select id="syncYearInput" required class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 text-sm w-full font-semibold focus:outline-none focus:border-brand-500">
+                        <select id="syncYearInput" required class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl px-4 py-2.5 text-sm w-full font-semibold focus:outline-none focus:border-purple-500">
                             <option value="2027">Target 2027</option>
                             <option value="2028">Target 2028</option>
                         </select>
@@ -627,7 +705,7 @@
 
                     <div class="pt-2 flex justify-end gap-2.5">
                         <button type="button" onclick="closeSyncModal()" class="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl text-xs font-bold transition">Explore Guest</button>
-                        <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-2xl text-xs font-bold transition shadow-md shadow-brand-600/20">Login & Sync</button>
+                        <button type="submit" class="px-5 py-2.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white rounded-2xl text-xs font-bold transition shadow-md shadow-purple-500/25">Login & Sync</button>
                     </div>
                 </form>
             </div>
@@ -639,17 +717,17 @@
                 <form onsubmit="handleUpdatePassword(event)" class="space-y-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">New Password:</label>
-                        <input type="password" id="newPasswordInput" required placeholder="Enter new secret PIN" class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2 text-xs w-full">
+                        <input type="password" id="newPasswordInput" required placeholder="Enter new secret PIN" class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl px-4 py-2 text-xs w-full">
                     </div>
                     <button type="submit" class="px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold">Update Password</button>
                 </form>
 
-                <hr class="border-slate-100 dark:border-slate-800">
+                <hr class="border-purple-100 dark:border-slate-800">
 
                 <form onsubmit="handleRenameUsername(event)" class="space-y-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Change Username:</label>
-                        <input type="text" id="newUsernameInput" required placeholder="Enter new username" class="bg-white border border-slate-200/80 rounded-2xl px-4 py-2 text-xs w-full">
+                        <input type="text" id="newUsernameInput" required placeholder="Enter new username" class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-2xl px-4 py-2 text-xs w-full">
                     </div>
                     <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold">Migrate & Rename</button>
                 </form>
@@ -660,12 +738,12 @@
                 <div class="bg-rose-50 dark:bg-rose-950/40 p-4 rounded-2xl border border-rose-200 dark:border-rose-800 space-y-3">
                     <h4 class="text-xs font-extrabold text-rose-700 dark:text-rose-400 uppercase tracking-wider">Danger Zone</h4>
                     <p class="text-xs text-rose-600/80 dark:text-rose-300">Permanently remove your account and syllabus data from Firebase cloud servers.</p>
-                    <button onclick="handleDeleteAccount()" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl text-xs font-bold transition shadow-sm">
+                    <button onclick="handleDeleteAccount()" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl text-xs font-bold transition shadow-xs">
                         <i class="fa-solid fa-trash-can mr-1.5"></i> Delete My Account Permanently
                     </button>
                 </div>
 
-                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs">
+                <div class="pt-3 border-t border-purple-100 dark:border-slate-800 flex justify-between items-center text-xs">
                     <button onclick="handleLogout()" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-bold hover:bg-slate-200">
                         <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout Account
                     </button>
@@ -673,15 +751,15 @@
                 </div>
             </div>
 
-            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs text-slate-500">
-                <span id="currentAccountTag" class="font-mono text-[11px] text-brand-600">Profile: Guest</span>
+            <div class="pt-3 border-t border-purple-200/40 dark:border-slate-800 flex justify-between items-center text-xs text-slate-500">
+                <span id="currentAccountTag" class="font-mono text-[11px] text-purple-600 dark:text-purple-400">Profile: Guest</span>
             </div>
         </div>
     </div>
 
     <!-- FOOTER -->
-    <footer class="mt-auto py-6 text-center text-xs text-slate-400 border-t border-slate-200/60 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40">
-        <p>Created by <a href="https://instagram.com/oneinagoogolplex._" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 hover:underline">@oneinagoogolplex._</a></p>
+    <footer class="mt-auto py-6 text-center text-xs text-slate-400 border-t border-purple-200/40 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40">
+        <p>Created by <a href="https://instagram.com/oneinagoogolplex._" target="_blank" rel="noopener noreferrer" class="font-bold text-purple-600 dark:text-purple-400 hover:underline">@oneinagoogolplex._</a></p>
     </footer>
 
     <!-- Toast Container -->
