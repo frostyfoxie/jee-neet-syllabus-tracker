@@ -684,13 +684,53 @@ window.renderChaptersTable = function() {
 };
 
 window.renderSubjectSubtopics = function() {
-    const tbody = document.getElementById('subtopics-tbody');
-    const activeSyllabus = getActiveSyllabus();
-    const activeState = getActiveState();
-    if (!tbody || !activeSyllabus) return;
+    // Status Configuration (Unexplored ⚪ -> Focus 🔴 -> Developing 🟡 -> Mastered 🟢)
+const statusConfigs = [
+    { name: 'Unexplored', key: 'unexplored', activeClass: 'active-unexplored', fillColor: '#94a3b8', pct: '0%' },
+    { name: 'Focus Needed', key: 'focus', activeClass: 'active-focus', fillColor: '#f43f5e', pct: '33%' },
+    { name: 'Developing', key: 'developing', activeClass: 'active-developing', fillColor: '#eab308', pct: '66%' },
+    { name: 'Mastered', key: 'mastered', activeClass: 'active-mastered', fillColor: '#10b981', pct: '100%' }
+];
 
-    if (document.getElementById('subjectViewTitle')) {
-        document.getElementById('subjectViewTitle').innerHTML = `<i class="fa-solid fa-book-open text-brand-600"></i> ${currentSubjectView}`;
+// Determine Active Index
+const activeIdx = Math.max(0, statusConfigs.findIndex(s => s.name === subtopic.status));
+const activeConfig = statusConfigs[activeIdx];
+
+// Fluid 4-Node Track Component HTML
+const statusDotsHtml = `
+    <div class="fluid-track">
+        <!-- Connecting Fluid Channel Base -->
+        <div class="fluid-channel-bg">
+            <div class="fluid-channel-fill" 
+                 style="width: ${activeConfig.pct}; background-color: ${activeConfig.fillColor};">
+            </div>
+        </div>
+
+        <!-- 4 Connected Nodes -->
+        ${statusConfigs.map((cfg, idx) => {
+            const isActive = subtopic.status === cfg.name;
+            return `
+                <div class="relative group flex items-center justify-center">
+                    <button 
+                        type="button" 
+                        onclick="updateSubtopicStatus('${subjectKey}', '${chapterId}', '${subtopic.id}', '${cfg.name}')"
+                        class="fluid-node ${isActive ? cfg.activeClass : ''}"
+                        aria-label="${cfg.name}">
+                    </button>
+                    
+                    <!-- Hover Tooltip -->
+                    <div class="absolute bottom-full mb-2.5 hidden group-hover:flex flex-col items-center pointer-events-none z-30">
+                        <span class="px-2 py-1 text-[10px] font-extrabold text-white bg-slate-900/90 dark:bg-slate-800 rounded-md shadow-lg whitespace-nowrap">
+                            ${cfg.name}
+                        </span>
+                        <div class="w-1.5 h-1.5 bg-slate-900/90 dark:bg-slate-800 rotate-45 -mt-1"></div>
+                    </div>
+                </div>
+            `;
+        }).join('')}
+    </div>
+`;
+
     }
 
     const filterStatus = document.getElementById('filterStatus')?.value || 'ALL';
