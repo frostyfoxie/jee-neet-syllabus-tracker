@@ -683,6 +683,9 @@ window.renderChaptersTable = function() {
     tbody.innerHTML = rowsHTML || `<tr><td colspan="10" class="px-6 py-8 text-center text-slate-400">No matching chapters found.</td></tr>`;
 };
 
+// -------------------------------------------------------------
+// SUBTOPIC TABLE GENERATOR (WITH FLUID 4-DOT STATUS TRACKER)
+// -------------------------------------------------------------
 window.renderSubjectSubtopics = function() {
     const tbody = document.getElementById('subtopics-tbody');
     const activeSyllabus = getActiveSyllabus();
@@ -698,6 +701,14 @@ window.renderSubjectSubtopics = function() {
     const chapters = activeSyllabus[currentSubjectView] || [];
     let totalSubInSub = 0, completedSubInSub = 0, html = '';
 
+    // Status Configurations for 4-Dot Fluid Track (Default to Unexplored)
+    const statusConfigs = [
+        { name: 'Unexplored', activeClass: 'active-unexplored', fillColor: '#94a3b8', pct: '0%' },
+        { name: 'Focus Needed', activeClass: 'active-focus', fillColor: '#f43f5e', pct: '33%' },
+        { name: 'Developing', activeClass: 'active-developing', fillColor: '#eab308', pct: '66%' },
+        { name: 'Mastered', activeClass: 'active-mastered', fillColor: '#10b981', pct: '100%' }
+    ];
+
     chapters.forEach(chap => {
         let chapterSubtopicsHTML = '', chapTotal = chap.subtopics.length, chapMastered = 0;
         chap.subtopics.forEach(st => {
@@ -705,6 +716,7 @@ window.renderSubjectSubtopics = function() {
             const key = `${currentSubjectView}|${chap.name}|${st}`;
             const safeKey = encodeURIComponent(key);
 
+            // Fetch state from Firebase / Local Storage (Default to 'Unexplored')
             const status = (activeState.statuses && activeState.statuses[key]) || 'Unexplored';
             const isFocus = activeState.focusMarked && activeState.focusMarked[key];
             const revs = (activeState.revisions && activeState.revisions[key]) || [];
@@ -715,6 +727,39 @@ window.renderSubjectSubtopics = function() {
                 if (filterStatus !== 'Focus Needed' && status !== filterStatus) return;
             }
             if (subSearch && !st.toLowerCase().includes(subSearch)) return;
+
+            // Calculate active fluid track fill position & color
+            let activeIdx = statusConfigs.findIndex(s => s.name === status);
+            if (activeIdx === -1) activeIdx = 0; // Default fallback to Unexplored
+            const activeCfg = statusConfigs[activeIdx];
+
+            // Render Fluid Connected 4-Dot Selector
+            const statusDotsHtml = `
+                <div class="fluid-track">
+                    <div class="fluid-channel-bg">
+                        <div class="fluid-channel-fill" style="width: ${activeCfg.pct}; background-color: ${activeCfg.fillColor};"></div>
+                    </div>
+                    ${statusConfigs.map((cfg) => {
+                        const isActive = status === cfg.name;
+                        return `
+                            <div class="relative group flex items-center justify-center">
+                                <button 
+                                    type="button" 
+                                    onclick="updateSubtopicStatusDirect('${safeKey}', '${cfg.name}')"
+                                    class="fluid-node ${isActive ? cfg.activeClass : ''}"
+                                    aria-label="${cfg.name}">
+                                </button>
+                                <div class="absolute bottom-full mb-2.5 hidden group-hover:flex flex-col items-center pointer-events-none z-30">
+                                    <span class="px-2 py-1 text-[10px] font-extrabold text-white bg-slate-900/90 dark:bg-slate-800 rounded-md shadow-lg whitespace-nowrap">
+                                        ${cfg.name}
+                                    </span>
+                                    <div class="w-1.5 h-1.5 bg-slate-900/90 dark:bg-slate-800 rotate-45 -mt-1"></div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
 
             const r1 = revs.includes('R1'), r2 = revs.includes('R2'), r3 = revs.includes('R3');
             chapterSubtopicsHTML += `
@@ -728,13 +773,7 @@ window.renderSubjectSubtopics = function() {
                         </div>
                     </td>
                     <td class="px-4 py-4 text-center">
-                        <select onchange="updateSubtopicStatus(this, '${safeKey}')" class="bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-2xl px-3.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none shadow-xs">
-                            <option value="Unexplored" ${status === 'Unexplored' ? 'selected' : ''}>⚪ Unexplored</option>
-                            <option value="In Progress" ${status === 'In Progress' ? 'selected' : ''}>⚡ In Progress</option>
-                            <option value="Focus Needed" ${status === 'Focus Needed' ? 'selected' : ''}>🔴 Focus Needed</option>
-                            <option value="Developing" ${status === 'Developing' ? 'selected' : ''}>🟡 Developing</option>
-                            <option value="Mastered" ${status === 'Mastered' ? 'selected' : ''}>🟢 Mastered</option>
-                        </select>
+                        ${statusDotsHtml}
                     </td>
                     <td class="px-4 py-4 text-center">
                         <div class="inline-flex items-center gap-2">
@@ -777,7 +816,6 @@ window.renderSubjectSubtopics = function() {
                             </h3>
                         </div>
                         <div class="flex items-center gap-3">
-                            <!-- Clean Vector Note Button -->
                             <button onclick="openChapterNoteModal('${encodeURIComponent(chap.name)}')" class="px-3 py-1.5 rounded-2xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-extrabold text-xs shadow-xs hover:border-amber-400 transition flex items-center gap-1.5">
                                 <i class="fa-solid ${hasNote ? 'fa-bookmark text-amber-500' : 'fa-pen-to-square text-slate-400'}"></i>
                                 <span>${hasNote ? 'Note Saved' : 'Add Note'}</span>
@@ -853,18 +891,26 @@ window.toggleFocusMark = function(btn, safeKey) {
     showToast(isFocus ? 'Marked as Focus Zone' : 'Removed Focus', 'fa-star', 'amber');
 };
 
-window.updateSubtopicStatus = function(selectEl, safeKey) {
+// Direct 1-Click Status Update Handler (Communicates with Firebase)
+window.updateSubtopicStatusDirect = function(safeKey, newStatus) {
     const key = decodeURIComponent(safeKey);
-    const val = selectEl.value;
     const activeState = getActiveState();
     if (!activeState.statuses) activeState.statuses = {};
     if (!activeState.timestamps) activeState.timestamps = {};
 
-    activeState.statuses[key] = val;
+    activeState.statuses[key] = newStatus;
     activeState.timestamps[key] = Date.now();
 
     syncUserToFirebase();
-    showToast(`Status updated to ${val}`, 'fa-pen', 'blue');
+    renderSubjectSubtopics();
+    showToast(`Status set to ${newStatus}`, 'fa-circle-dot', 'emerald');
+};
+
+// Legacy compatibility wrapper
+window.updateSubtopicStatus = function(selectEl, safeKey) {
+    if (selectEl && selectEl.value) {
+        window.updateSubtopicStatusDirect(safeKey, selectEl.value);
+    }
 };
 
 window.toggleChapterCollapse = function(safeChapName) {
