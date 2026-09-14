@@ -414,7 +414,6 @@ function renderSpacedRepetitionAnalytics() {
     const repetitionCard = document.getElementById('spacedRepetitionCard');
     if (!guidanceCard || !repetitionCard) return;
 
-    const now = Date.now();
     const ONE_DAY = 24 * 60 * 60 * 1000;
     let oldestTopic = null, maxTimeDiff = 0, focusSubCount = 0, targetFocusSub = '';
 
@@ -1314,48 +1313,67 @@ function updateProfileUI() {
 }
 
 // Strictly Isolated Leaderboards
-const LEADERBOARD_ACTIVE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 let leaderboardShowAll = false;
 let latestLeaderboardData = null;
 
-function toTimestamp(value) {
-    if (typeof value === 'number' && Number.isFinite(value)) return value;
-    if (typeof value === 'string' && value.trim() !== '') {
-        const numeric = Number(value);
-        if (Number.isFinite(numeric) && numeric > 0) return numeric;
-        const parsed = Date.parse(value);
-        if (Number.isFinite(parsed)) return parsed;
-    }
-    return 0;
-}
+// A student is considered "active" for the default leaderboard only when at least
+// one real progress data point for the selected exam stream is strictly greater than 1.
+// This is intentionally NOT based on last-seen, login, timestamps, or account age.
+function isLeaderboardUserActive(u, isNeet) {
+    if (!u || typeof u !== 'object') return false;
 
-function getUserLastActivityTimestamp(u) {
-    if (!u || typeof u !== 'object') return 0;
-
-    // Prefer explicit activity fields if a future/user record already contains one.
-    const directFields = [
-        'lastActiveAt', 'lastActivityAt', 'lastSeenAt', 'lastSeen', 'lastLoginAt', 'updatedAt'
+    const prefix = isNeet ? 'neet_' : 'jee_';
+    const progressKeys = [
+        `${prefix}totalXP`,
+        `${prefix}syllabusXP`,
+        `${prefix}pyqXP`,
+        `${prefix}completedSubtopics`,
+        `${prefix}focusCount`,
+        `${prefix}revisedCount`,
+        `${prefix}notesXP`,
+        `${prefix}masteredCount`,
+        `${prefix}developingCount`
     ];
-    let latest = 0;
-    directFields.forEach((field) => {
-        latest = Math.max(latest, toTimestamp(u[field]));
+
+    // Also support the older unprefixed aggregate fields used by existing records.
+    const legacyKeys = [
+        'totalXP', 'syllabusXP', 'pyqXP', 'completedSubtopics',
+        'focusCount', 'revisedCount', 'notesXP', 'masteredCount', 'developingCount'
+    ];
+
+    const numericProgress = [...progressKeys, ...legacyKeys].some(key => {
+        const value = Number(u[key]);
+        return Number.isFinite(value) && value > 1;
     });
+    if (numericProgress) return true;
 
-    // Existing study timestamps are already stored inside the user's state. Reading
-    // them here lets us detect recent activity without changing or migrating records.
-    ['jee_userState', 'neet_userState', 'userState'].forEach((stateKey) => {
-        const timestamps = u?.[stateKey]?.timestamps;
-        if (!timestamps || typeof timestamps !== 'object') return;
-        Object.values(timestamps).forEach((value) => {
-            latest = Math.max(latest, toTimestamp(value));
-        });
-    });
+    // Derive progress from the existing per-exam state when aggregate counters are
+    // absent. Timestamps are deliberately ignored because they are not progress data.
+    const stateKeys = isNeet ? ['neet_userState', 'userState'] : ['jee_userState', 'userState'];
+    for (const stateKey of stateKeys) {
+        const state = u[stateKey];
+        if (!state || typeof state !== 'object') continue;
 
-    return latest;
-}
+        const collectionLengths = [
+            state.revisions, state.pyq, state.focusMarked, state.chapterNotes
+        ].map(value => value && typeof value === 'object' ? Object.keys(value).length : 0);
 
-function isLeaderboardUserActive(u, now = Date.now()) {
-    return getUserLastActivityTimestamp(u) >= (now - LEADERBOARD_ACTIVE_WINDOW_MS);
+        if (collectionLengths.some(count => count > 1)) return true;
+
+        // More than one recorded revision/answer inside a single collection also
+        // counts as a progress data point > 1.
+        const revisions = state.revisions;
+        if (revisions && typeof revisions === 'object' && Object.values(revisions).some(v => Array.isArray(v) && v.length > 1)) return true;
+
+        const pyq = state.pyq;
+        if (pyq && typeof pyq === 'object' && Object.values(pyq).some(v => {
+            if (Array.isArray(v)) return v.length > 1;
+            if (v && typeof v === 'object') return Object.values(v).some(arr => Array.isArray(arr) && arr.length > 1);
+            return false;
+        })) return true;
+    }
+
+    return false;
 }
 
 function getLeaderboardXp(u, isNeet) {
@@ -1387,7 +1405,6 @@ function renderLeaderboardFromData(data) {
 
     latestLeaderboardData = data;
     const isNeet = userProfile.examType === 'NEET';
-    const now = Date.now();
 
     if (document.getElementById('leaderboardHeaderTitle')) {
         document.getElementById('leaderboardHeaderTitle').textContent = `${userProfile.examType} Live Leaderboard`;
@@ -1408,10 +1425,12 @@ function renderLeaderboardFromData(data) {
         return uStream === userProfile.examType;
     });
 
+    // Keep the current student's live calculated values in the leaderboard without
+    // changing the stored record. This ensures the active filter sees the latest
+    // local progress immediately after a study action.
     if (userProfile.isLoggedIn && userProfile.username && userProfile.username !== 'Student') {
         const myStats = calculateUserXP();
         const myIndex = filteredUsers.findIndex(u => u && u.username === userProfile.username);
-
         const myLiveData = {
             username: userProfile.username,
             targetYear: userProfile.targetYear || '2027',
@@ -1422,10 +1441,7 @@ function renderLeaderboardFromData(data) {
             completedSubtopics: myStats.completedSubtopics || 0,
             focusCount: myStats.focusCount || 0
         };
-
         if (myIndex !== -1) {
-            // Preserve all persisted fields (especially activity timestamps) while
-            // overlaying the live local stats for the current student.
             filteredUsers[myIndex] = { ...filteredUsers[myIndex], ...myLiveData };
         } else {
             filteredUsers.push(myLiveData);
@@ -1434,12 +1450,10 @@ function renderLeaderboardFromData(data) {
 
     filteredUsers.sort((a, b) => getLeaderboardXp(b, isNeet) - getLeaderboardXp(a, isNeet));
 
-    // The default view is intentionally limited to recently active students. This
-    // is display-only: no account is deleted, modified, hidden in Firebase, or reset.
-    // The current student is always kept visible so the personal rank card remains useful.
+    // The default view contains only students with at least one progress data point > 1.
+    // This is display-only: no account is deleted, modified, hidden in Firebase, or reset.
     const activeUsers = filteredUsers.filter(u => {
-        const isMe = userProfile.isLoggedIn && u.username === userProfile.username;
-        return isMe || isLeaderboardUserActive(u, now);
+        return isLeaderboardUserActive(u, isNeet);
     });
     const displayUsers = leaderboardShowAll ? filteredUsers : activeUsers;
     const hiddenCount = Math.max(0, filteredUsers.length - activeUsers.length);
