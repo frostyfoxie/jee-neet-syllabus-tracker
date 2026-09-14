@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getDatabase, ref, set, get, remove, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+import { getDatabase, ref, set, update, get, remove, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 import { SYLLABUS } from './data/syllabus.js';
 
 // Firebase Configuration
@@ -63,6 +63,16 @@ let tempPyqSelection = { mains: [], adv: [], neet: [] };
 
 let currentActiveNoteChapter = '';
 
+// Firebase listener/sync guards. Keep exactly one listener per resource and serialize
+// writes so rapid progress edits cannot race each other or trigger render storms.
+let stopUserDataListener = null;
+let stopLeaderboardListener = null;
+let firebaseSyncQueue = Promise.resolve();
+let firebaseSyncGeneration = 0;
+let firebaseSyncPending = 0;
+let subjectRenderTimer = null;
+let localSyncInProgress = false;
+
 // 10-Tier Metallic Rank System Engine
 function getStudentLevel(xp) {
     if (xp >= 9200) return { level: 10, title: "Grandmaster", icon: "fa-crown", color: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/30", nextXp: 9200, currentBaseXp: 9200 };
@@ -116,16 +126,22 @@ function getActiveState() {
 
 // Real-time listener for User Data strictly from Firebase RLDB
 function listenRealtimeUserData() {
+    if (typeof stopUserDataListener === 'function') {
+        stopUserDataListener();
+        stopUserDataListener = null;
+    }
     if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student') return;
 
     const sanitizedUsername = userProfile.username.replace(/[.#$/\[\]]/g, '_');
     const userRef = ref(db, 'users/' + sanitizedUsername);
-    // A locally persisted stream is authoritative on this device. This prevents a stale
-    // Firebase snapshot from flipping a freshly selected NEET profile back to JEE on reload.
     const storedExamType = localStorage.getItem('examType') || localStorage.getItem('jee_examType');
     const hasLocalExamType = !!storedExamType;
 
-    onValue(userRef, (snapshot) => {
+    stopUserDataListener = onValue(userRef, (snapshot) => {
+        // While local writes are still settling, keep the local state authoritative.
+        // This prevents a stale onValue event from rolling back the user's latest click.
+        if (localSyncInProgress) return;
+
         if (snapshot.exists()) {
             const val = snapshot.val() || {};
             if (val.examType && !hasLocalExamType) {
@@ -141,24 +157,20 @@ function listenRealtimeUserData() {
         updateExamThemeUI();
         renderDynamicTabHeader();
         renderActiveTab();
+    }, (err) => {
+        console.error("Firebase User Listener Error:", err);
     });
 }
 
-// Immediate write to Firebase RLDB
-function syncUserToFirebase() {
-    if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student') return;
-    
+function buildFirebaseUserPayload() {
     const jeeStats = calculateUserXP(jeeUserState, 'JEE');
     const neetStats = calculateUserXP(neetUserState, 'NEET');
-    const sanitizedUsername = userProfile.username.replace(/[.#$/\[\]]/g, '_');
-    const userRef = ref(db, 'users/' + sanitizedUsername);
-
-    set(userRef, {
+    return {
         username: userProfile.username,
         passcode: userProfile.passcode,
         targetYear: userProfile.targetYear,
         examType: userProfile.examType,
-        
+
         jee_totalXP: jeeStats.totalXP,
         jee_syllabusXP: jeeStats.syllabusXP,
         jee_pyqXP: jeeStats.pyqXP,
@@ -174,12 +186,65 @@ function syncUserToFirebase() {
         neet_userState: neetUserState,
 
         lastUpdated: Date.now()
-    }).then(() => {
+    };
+}
+
+async function retryFirebaseOperation(operation, attempts = 3) {
+    let lastError;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+        try {
+            return await operation();
+        } catch (err) {
+            lastError = err;
+            if (attempt < attempts) {
+                await new Promise(resolve => setTimeout(resolve, 250 * attempt));
+            }
+        }
+    }
+    throw lastError;
+}
+
+// Serialized, non-destructive Firebase sync.
+// `update()` preserves any unrelated fields that may exist on the user's record.
+function syncUserToFirebase() {
+    if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student') {
+        return Promise.resolve();
+    }
+
+    const sanitizedUsername = userProfile.username.replace(/[.#$/\[\]]/g, '_');
+    const userRef = ref(db, 'users/' + sanitizedUsername);
+    const generation = ++firebaseSyncGeneration;
+    firebaseSyncPending += 1;
+    localSyncInProgress = true;
+
+    const run = async () => {
+        const payload = buildFirebaseUserPayload();
         const syncStatusEl = document.getElementById('syncStatus');
-        if (syncStatusEl) syncStatusEl.textContent = "Synced";
-    }).catch((err) => {
-        console.error("Firebase Sync Error:", err);
-    });
+        if (syncStatusEl && generation === firebaseSyncGeneration) syncStatusEl.textContent = "Syncing...";
+        await retryFirebaseOperation(() => update(userRef, payload), 3);
+    };
+
+    firebaseSyncQueue = firebaseSyncQueue
+        .catch(() => {})
+        .then(run)
+        .then(() => {
+            firebaseSyncPending = Math.max(0, firebaseSyncPending - 1);
+            if (firebaseSyncPending === 0) {
+                localSyncInProgress = false;
+                const syncStatusEl = document.getElementById('syncStatus');
+                if (syncStatusEl) syncStatusEl.textContent = "Synced";
+            }
+        })
+        .catch((err) => {
+            firebaseSyncPending = Math.max(0, firebaseSyncPending - 1);
+            if (firebaseSyncPending === 0) localSyncInProgress = false;
+            console.error("Firebase Sync Error:", err);
+            const syncStatusEl = document.getElementById('syncStatus');
+            if (syncStatusEl && firebaseSyncPending === 0) syncStatusEl.textContent = "Sync error";
+            throw err;
+        });
+
+    return firebaseSyncQueue;
 }
 
 // Dynamic Theme Adjustment for JEE (Blue) vs NEET (Emerald)
@@ -767,7 +832,7 @@ window.renderSubjectSubtopics = function() {
 
             // Render Fluid Connected 4-Dot Selector
             const statusDotsHtml = `
-                <div class="fluid-track">
+                <div class="fluid-track" data-subtopic-track="${safeKey}">
                     <div class="fluid-channel-bg">
                         <div class="fluid-channel-fill" style="width: ${activeCfg.pct}; background-color: ${activeCfg.fillColor};"></div>
                     </div>
@@ -779,6 +844,7 @@ window.renderSubjectSubtopics = function() {
                                     type="button" 
                                     onclick="updateSubtopicStatusDirect('${safeKey}', '${cfg.name}')"
                                     class="fluid-node ${isActive ? cfg.activeClass : ''}"
+                                    data-status="${cfg.name}"
                                     aria-label="${cfg.name}">
                                 </button>
                                 <div class="absolute bottom-full mb-2.5 hidden group-hover:flex flex-col items-center pointer-events-none z-30">
@@ -923,7 +989,38 @@ window.toggleFocusMark = function(btn, safeKey) {
     showToast(isFocus ? 'Marked as Focus Zone' : 'Removed Focus', 'fa-star', 'amber');
 };
 
-// Direct 1-Click Status Update Handler (Communicates with Firebase)
+function scheduleSubjectRender() {
+    clearTimeout(subjectRenderTimer);
+    subjectRenderTimer = setTimeout(() => {
+        subjectRenderTimer = null;
+        renderSubjectSubtopics();
+    }, 120);
+}
+
+function updateStatusTrackUI(safeKey, newStatus) {
+    const track = document.querySelector(`[data-subtopic-track="${safeKey}"]`);
+    if (!track) return;
+
+    const configs = {
+        'Unexplored': { activeClass: 'active-unexplored', fillColor: '#94a3b8', pct: '0%' },
+        'Focus Needed': { activeClass: 'active-focus', fillColor: '#f43f5e', pct: '33%' },
+        'Developing': { activeClass: 'active-developing', fillColor: '#eab308', pct: '66%' },
+        'Mastered': { activeClass: 'active-mastered', fillColor: '#10b981', pct: '100%' }
+    };
+    const cfg = configs[newStatus] || configs.Unexplored;
+    const fill = track.querySelector('.fluid-channel-fill');
+    if (fill) {
+        fill.style.width = cfg.pct;
+        fill.style.backgroundColor = cfg.fillColor;
+    }
+    track.querySelectorAll('.fluid-node').forEach((node) => {
+        node.classList.remove('active-unexplored', 'active-focus', 'active-developing', 'active-mastered');
+        if (node.dataset.status === newStatus) node.classList.add(cfg.activeClass);
+    });
+}
+
+// Direct 1-Click Status Update Handler. Mutate local state immediately, update only
+// the affected control immediately, then coalesce one heavier subject render per burst.
 window.updateSubtopicStatusDirect = function(safeKey, newStatus) {
     const key = decodeURIComponent(safeKey);
     const activeState = getActiveState();
@@ -933,8 +1030,9 @@ window.updateSubtopicStatusDirect = function(safeKey, newStatus) {
     activeState.statuses[key] = newStatus;
     activeState.timestamps[key] = Date.now();
 
-    syncUserToFirebase();
-    renderSubjectSubtopics();
+    updateStatusTrackUI(safeKey, newStatus);
+    scheduleSubjectRender();
+    syncUserToFirebase().catch(() => {});
     showToast(`Status set to ${newStatus}`, 'fa-circle-dot', 'emerald');
 };
 
@@ -1196,18 +1294,42 @@ window.handleAccountSync = async function(e) {
 
         updateProfileUI();
         updateExamThemeUI();
-        syncUserToFirebase();
-        
-        listenRealtimeUserData();
-        listenRealtimeLeaderboard();
-        
         renderDynamicTabHeader();
         renderActiveTab();
+
+        listenRealtimeUserData();
+        listenRealtimeLeaderboard();
+
         closeSyncModal();
+
+        // Existing accounts can log in as soon as their cloud record is read. A
+        // temporary write outage must not make the login panel report a false login
+        // failure or trap the student in the modal. New accounts still require the
+        // initial cloud write before they are considered created.
+        if (snapshot.exists()) {
+            syncUserToFirebase().catch((err) => {
+                console.error("Background account sync failed:", err);
+                const syncStatusEl = document.getElementById('syncStatus');
+                if (syncStatusEl) syncStatusEl.textContent = "Sync pending";
+            });
+        } else {
+            try {
+                await syncUserToFirebase();
+            } catch (err) {
+                console.error("New account creation sync failed:", err);
+                // Do not leave a local-only account that appears to be cloud-synced.
+                handleLogout();
+                showToast('Could not create cloud account. Please retry.', 'fa-triangle-exclamation', 'rose');
+                return;
+            }
+        }
+
         showToast(`Welcome back, ${un}!`, 'fa-user-check', 'emerald');
     } catch (err) {
         console.error("Account sync error:", err);
-        showToast('Sync error. Try again.', 'fa-triangle-exclamation', 'rose');
+        const reason = err?.message ? String(err.message) : 'Unknown Firebase error';
+        console.error("Firebase login failure detail:", reason);
+        showToast('Unable to reach your cloud account. Please retry.', 'fa-triangle-exclamation', 'rose');
     }
 };
 
@@ -1284,6 +1406,11 @@ window.handleDeleteAccount = async function() {
 };
 
 window.handleLogout = function() {
+    if (typeof stopUserDataListener === 'function') { stopUserDataListener(); stopUserDataListener = null; }
+    if (typeof stopLeaderboardListener === 'function') { stopLeaderboardListener(); stopLeaderboardListener = null; }
+    firebaseSyncGeneration += 1;
+    firebaseSyncPending = 0;
+    localSyncInProgress = false;
     localStorage.removeItem('jee_username');
     localStorage.removeItem('jee_passcode');
     localStorage.removeItem('jee_isLoggedIn');
@@ -1387,9 +1514,15 @@ function toggleLeaderboardExpanded() {
 window.toggleLeaderboardExpanded = toggleLeaderboardExpanded;
 
 function listenRealtimeLeaderboard() {
+    if (typeof stopLeaderboardListener === 'function') {
+        stopLeaderboardListener();
+        stopLeaderboardListener = null;
+    }
     const usersRef = ref(db, 'users');
-    onValue(usersRef, (snapshot) => {
+    stopLeaderboardListener = onValue(usersRef, (snapshot) => {
         renderLeaderboardFromData(snapshot.exists() ? snapshot.val() : null);
+    }, (err) => {
+        console.error("Firebase Leaderboard Listener Error:", err);
     });
 }
 
