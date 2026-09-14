@@ -1314,6 +1314,60 @@ function updateProfileUI() {
 }
 
 // Strictly Isolated Leaderboards
+const LEADERBOARD_ACTIVE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+let leaderboardShowAll = false;
+let latestLeaderboardData = null;
+
+function toTimestamp(value) {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string' && value.trim() !== '') {
+        const numeric = Number(value);
+        if (Number.isFinite(numeric) && numeric > 0) return numeric;
+        const parsed = Date.parse(value);
+        if (Number.isFinite(parsed)) return parsed;
+    }
+    return 0;
+}
+
+function getUserLastActivityTimestamp(u) {
+    if (!u || typeof u !== 'object') return 0;
+
+    // Prefer explicit activity fields if a future/user record already contains one.
+    const directFields = [
+        'lastActiveAt', 'lastActivityAt', 'lastSeenAt', 'lastSeen', 'lastLoginAt', 'updatedAt'
+    ];
+    let latest = 0;
+    directFields.forEach((field) => {
+        latest = Math.max(latest, toTimestamp(u[field]));
+    });
+
+    // Existing study timestamps are already stored inside the user's state. Reading
+    // them here lets us detect recent activity without changing or migrating records.
+    ['jee_userState', 'neet_userState', 'userState'].forEach((stateKey) => {
+        const timestamps = u?.[stateKey]?.timestamps;
+        if (!timestamps || typeof timestamps !== 'object') return;
+        Object.values(timestamps).forEach((value) => {
+            latest = Math.max(latest, toTimestamp(value));
+        });
+    });
+
+    return latest;
+}
+
+function isLeaderboardUserActive(u, now = Date.now()) {
+    return getUserLastActivityTimestamp(u) >= (now - LEADERBOARD_ACTIVE_WINDOW_MS);
+}
+
+function getLeaderboardXp(u, isNeet) {
+    return Number(isNeet ? (u?.neet_totalXP ?? u?.totalXP ?? 0) : (u?.jee_totalXP ?? u?.totalXP ?? 0)) || 0;
+}
+
+function toggleLeaderboardExpanded() {
+    leaderboardShowAll = !leaderboardShowAll;
+    renderLeaderboardFromData(latestLeaderboardData);
+}
+window.toggleLeaderboardExpanded = toggleLeaderboardExpanded;
+
 function listenRealtimeLeaderboard() {
     const usersRef = ref(db, 'users');
     onValue(usersRef, (snapshot) => {
@@ -1331,7 +1385,9 @@ function renderLeaderboardFromData(data) {
     const tbody = document.getElementById('leaderboardTbody');
     if (!tbody) return;
 
+    latestLeaderboardData = data;
     const isNeet = userProfile.examType === 'NEET';
+    const now = Date.now();
 
     if (document.getElementById('leaderboardHeaderTitle')) {
         document.getElementById('leaderboardHeaderTitle').textContent = `${userProfile.examType} Live Leaderboard`;
@@ -1345,7 +1401,7 @@ function renderLeaderboardFromData(data) {
 
     let rawUsers = (data && typeof data === 'object') ? Object.values(data) : [];
 
-    // Filter strictly by target exam stream
+    // Filter strictly by target exam stream.
     let filteredUsers = rawUsers.filter(u => {
         if (!u || !u.username) return false;
         const uStream = u.examType || 'JEE';
@@ -1367,29 +1423,42 @@ function renderLeaderboardFromData(data) {
             focusCount: myStats.focusCount || 0
         };
 
-        if (myIndex !== -1) filteredUsers[myIndex] = myLiveData;
-        else filteredUsers.push(myLiveData);
+        if (myIndex !== -1) {
+            // Preserve all persisted fields (especially activity timestamps) while
+            // overlaying the live local stats for the current student.
+            filteredUsers[myIndex] = { ...filteredUsers[myIndex], ...myLiveData };
+        } else {
+            filteredUsers.push(myLiveData);
+        }
     }
 
-    filteredUsers.sort((a, b) => {
-        const aXp = isNeet ? (a.neet_totalXP ?? a.totalXP ?? 0) : (a.jee_totalXP ?? a.totalXP ?? 0);
-        const bXp = isNeet ? (b.neet_totalXP ?? b.totalXP ?? 0) : (b.jee_totalXP ?? b.totalXP ?? 0);
-        return bXp - aXp;
+    filteredUsers.sort((a, b) => getLeaderboardXp(b, isNeet) - getLeaderboardXp(a, isNeet));
+
+    // The default view is intentionally limited to recently active students. This
+    // is display-only: no account is deleted, modified, hidden in Firebase, or reset.
+    // The current student is always kept visible so the personal rank card remains useful.
+    const activeUsers = filteredUsers.filter(u => {
+        const isMe = userProfile.isLoggedIn && u.username === userProfile.username;
+        return isMe || isLeaderboardUserActive(u, now);
     });
+    const displayUsers = leaderboardShowAll ? filteredUsers : activeUsers;
+    const hiddenCount = Math.max(0, filteredUsers.length - activeUsers.length);
 
     let myRank = '--';
     let html = '';
 
-    filteredUsers.forEach((u, idx) => {
-        const rank = idx + 1;
+    displayUsers.forEach((u) => {
+        // Rank is calculated against the same set the user is viewing. This keeps the
+        // default active leaderboard contiguous, while "Show More" reveals the full set.
+        const rank = displayUsers.indexOf(u) + 1;
         const isMe = u.username === userProfile.username;
         if (isMe) myRank = `#${rank}`;
 
-        const xp = isNeet ? (u.neet_totalXP ?? u.totalXP ?? 0) : (u.jee_totalXP ?? u.totalXP ?? 0);
-        const sylXp = isNeet ? (u.neet_syllabusXP ?? u.syllabusXP ?? 0) : (u.jee_syllabusXP ?? u.syllabusXP ?? 0);
-        const pyqXp = isNeet ? (u.neet_pyqXP ?? u.pyqXP ?? 0) : (u.jee_pyqXP ?? u.pyqXP ?? 0);
-        const finished = isNeet ? (u.neet_completedSubtopics ?? u.completedSubtopics ?? 0) : (u.jee_completedSubtopics ?? u.completedSubtopics ?? 0);
-        const focusNeeds = isNeet ? (u.neet_focusCount ?? u.focusCount ?? 0) : (u.jee_focusCount ?? u.focusCount ?? 0);
+        const xp = getLeaderboardXp(u, isNeet);
+        const sylXp = Number(isNeet ? (u.neet_syllabusXP ?? u.syllabusXP ?? 0) : (u.jee_syllabusXP ?? u.syllabusXP ?? 0)) || 0;
+        const pyqXp = Number(isNeet ? (u.neet_pyqXP ?? u.pyqXP ?? 0) : (u.jee_pyqXP ?? u.pyqXP ?? 0)) || 0;
+        const finished = Number(isNeet ? (u.neet_completedSubtopics ?? u.completedSubtopics ?? 0) : (u.jee_completedSubtopics ?? u.completedSubtopics ?? 0)) || 0;
+        const focusNeeds = Number(isNeet ? (u.neet_focusCount ?? u.focusCount ?? 0) : (u.jee_focusCount ?? u.focusCount ?? 0)) || 0;
 
         const lvl = getStudentLevel(xp);
         const rankBadgeHTML = `
@@ -1416,13 +1485,20 @@ function renderLeaderboardFromData(data) {
         `;
     });
 
-    // Update Sticky User Banner
+    const showMoreButton = document.getElementById('leaderboardShowMoreButton');
+    if (showMoreButton) {
+        showMoreButton.classList.toggle('hidden', hiddenCount === 0);
+        showMoreButton.textContent = leaderboardShowAll ? 'Show Less' : `Show More${hiddenCount ? ` (${hiddenCount})` : ''}`;
+        showMoreButton.setAttribute('aria-expanded', leaderboardShowAll ? 'true' : 'false');
+    }
+
+    // Update Sticky User Banner.
     const myStats = calculateUserXP();
     const myLvl = getStudentLevel(myStats.totalXP);
     if (document.getElementById('stickyUserRank')) document.getElementById('stickyUserRank').textContent = myRank;
     if (document.getElementById('stickyUsername')) document.getElementById('stickyUsername').innerHTML = `${userProfile.username} <span class="bg-amber-500 text-slate-900 text-[9px] px-2 py-0.5 rounded font-black">YOU</span>`;
     if (document.getElementById('stickyUserExamYear')) document.getElementById('stickyUserExamYear').textContent = `${userProfile.examType} Target ${userProfile.targetYear}`;
-    
+
     if (document.getElementById('stickyUserRankTag')) {
         const tagEl = document.getElementById('stickyUserRankTag');
         tagEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${myLvl.bg} ${myLvl.color} border ${myLvl.border}`;
