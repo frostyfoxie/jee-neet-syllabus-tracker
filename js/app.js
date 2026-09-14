@@ -1392,31 +1392,7 @@ function isLeaderboardUserActive(u, isNeet) {
 }
 
 function getLeaderboardXp(u, isNeet) {
-    if (!u || typeof u !== 'object') return 0;
-    const prefix = isNeet ? 'neet_' : 'jee_';
-    const streamTotal = Number(u[`${prefix}totalXP`]);
-    const legacyTotal = Number(u.totalXP);
-
-    // Older records can contain a stale stream-specific total of 0 while their
-    // real score is still stored in the legacy aggregate field. Never let a
-    // zero stream field mask a non-zero existing score.
-    if (Number.isFinite(streamTotal) && streamTotal > 0) return streamTotal;
-    if (Number.isFinite(legacyTotal) && legacyTotal > 0) return legacyTotal;
-
-    // If neither aggregate exists/is populated, derive the score from the
-    // existing stream-specific components without changing stored data.
-    const syllabus = Number(u[`${prefix}syllabusXP`]);
-    const pyq = Number(u[`${prefix}pyqXP`]);
-    const notes = Number(u[`${prefix}notesXP`]);
-    const derived = [syllabus, pyq, notes].reduce((sum, value) =>
-        sum + (Number.isFinite(value) ? Math.max(0, value) : 0), 0
-    );
-    if (derived > 0) return derived;
-
-    const legacyComponents = [Number(u.syllabusXP), Number(u.pyqXP), Number(u.notesXP)];
-    return legacyComponents.reduce((sum, value) =>
-        sum + (Number.isFinite(value) ? Math.max(0, value) : 0), 0
-    );
+    return Number(isNeet ? (u?.neet_totalXP ?? u?.totalXP ?? 0) : (u?.jee_totalXP ?? u?.totalXP ?? 0)) || 0;
 }
 
 function toggleLeaderboardExpanded() {
@@ -1444,6 +1420,14 @@ function renderLeaderboardFromData(data) {
 
     latestLeaderboardData = data;
     const isNeet = userProfile.examType === 'NEET';
+
+    // The leaderboard score must always come from the current in-memory exam state.
+    // Do not rely on the dashboard/subject renderer to populate this field: the
+    // leaderboard can be opened before that renderer runs, which previously left
+    // the header stuck at the HTML default of 0 XP.
+    const leaderboardMyStats = calculateUserXP(getActiveState(), userProfile.examType);
+    const leaderboardScoreEl = document.getElementById('userXpScoreDisplay');
+    if (leaderboardScoreEl) leaderboardScoreEl.textContent = `${leaderboardMyStats.totalXP} XP`;
 
     if (document.getElementById('leaderboardHeaderTitle')) {
         document.getElementById('leaderboardHeaderTitle').textContent = `${userProfile.examType} Live Leaderboard`;
