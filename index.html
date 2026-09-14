@@ -581,6 +581,15 @@ html.dark .fluid-node {
                             </tr>
                         </thead>
                         <tbody id="leaderboardTbody" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="8" class="px-5 py-4 text-center border-t border-slate-200/80 dark:border-slate-700">
+                                    <button id="leaderboardShowMoreButton" type="button" onclick="toggleLeaderboardExpanded()" class="hidden px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-200 text-xs font-extrabold border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+                                        Show More
+                                    </button>
+                                </td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
             </div>
