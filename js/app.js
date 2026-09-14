@@ -63,6 +63,19 @@ let tempPyqSelection = { mains: [], adv: [], neet: [] };
 
 let currentActiveNoteChapter = '';
 
+// Keep the status control instantaneous while coalescing rapid slider clicks into
+// one background Firebase write. This protects Firebase/render performance without
+// adding visible delay to the student's interaction.
+let statusSyncTimer = null;
+
+function scheduleStatusFirebaseSync() {
+    clearTimeout(statusSyncTimer);
+    statusSyncTimer = setTimeout(() => {
+        statusSyncTimer = null;
+        syncUserToFirebase();
+    }, 150);
+}
+
 // 10-Tier Metallic Rank System Engine
 function getStudentLevel(xp) {
     if (xp >= 9200) return { level: 10, title: "Grandmaster", icon: "fa-crown", color: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/30", nextXp: 9200, currentBaseXp: 9200 };
@@ -414,7 +427,6 @@ function renderSpacedRepetitionAnalytics() {
     const repetitionCard = document.getElementById('spacedRepetitionCard');
     if (!guidanceCard || !repetitionCard) return;
 
-    const now = Date.now();
     const ONE_DAY = 24 * 60 * 60 * 1000;
     let oldestTopic = null, maxTimeDiff = 0, focusSubCount = 0, targetFocusSub = '';
 
@@ -934,7 +946,9 @@ window.updateSubtopicStatusDirect = function(safeKey, newStatus) {
     activeState.statuses[key] = newStatus;
     activeState.timestamps[key] = Date.now();
 
-    syncUserToFirebase();
+    // Keep the original immediate UI behavior: the slider/table redraws at once.
+    // Only the expensive cloud write is coalesced in the background.
+    scheduleStatusFirebaseSync();
     renderSubjectSubtopics();
     showToast(`Status set to ${newStatus}`, 'fa-circle-dot', 'emerald');
 };
@@ -1314,6 +1328,103 @@ function updateProfileUI() {
 }
 
 // Strictly Isolated Leaderboards
+let leaderboardShowAll = false;
+let latestLeaderboardData = null;
+
+// A student is considered "active" for the default leaderboard only when at least
+// one real progress data point for the selected exam stream is strictly greater than 1.
+// This is intentionally NOT based on last-seen, login, timestamps, or account age.
+function isLeaderboardUserActive(u, isNeet) {
+    if (!u || typeof u !== 'object') return false;
+
+    const prefix = isNeet ? 'neet_' : 'jee_';
+    const progressKeys = [
+        `${prefix}totalXP`,
+        `${prefix}syllabusXP`,
+        `${prefix}pyqXP`,
+        `${prefix}completedSubtopics`,
+        `${prefix}focusCount`,
+        `${prefix}revisedCount`,
+        `${prefix}notesXP`,
+        `${prefix}masteredCount`,
+        `${prefix}developingCount`
+    ];
+
+    // Also support the older unprefixed aggregate fields used by existing records.
+    const legacyKeys = [
+        'totalXP', 'syllabusXP', 'pyqXP', 'completedSubtopics',
+        'focusCount', 'revisedCount', 'notesXP', 'masteredCount', 'developingCount'
+    ];
+
+    const numericProgress = [...progressKeys, ...legacyKeys].some(key => {
+        const value = Number(u[key]);
+        return Number.isFinite(value) && value > 1;
+    });
+    if (numericProgress) return true;
+
+    // Derive progress from the existing per-exam state when aggregate counters are
+    // absent. Timestamps are deliberately ignored because they are not progress data.
+    const stateKeys = isNeet ? ['neet_userState', 'userState'] : ['jee_userState', 'userState'];
+    for (const stateKey of stateKeys) {
+        const state = u[stateKey];
+        if (!state || typeof state !== 'object') continue;
+
+        const collectionLengths = [
+            state.revisions, state.pyq, state.focusMarked, state.chapterNotes
+        ].map(value => value && typeof value === 'object' ? Object.keys(value).length : 0);
+
+        if (collectionLengths.some(count => count > 1)) return true;
+
+        // More than one recorded revision/answer inside a single collection also
+        // counts as a progress data point > 1.
+        const revisions = state.revisions;
+        if (revisions && typeof revisions === 'object' && Object.values(revisions).some(v => Array.isArray(v) && v.length > 1)) return true;
+
+        const pyq = state.pyq;
+        if (pyq && typeof pyq === 'object' && Object.values(pyq).some(v => {
+            if (Array.isArray(v)) return v.length > 1;
+            if (v && typeof v === 'object') return Object.values(v).some(arr => Array.isArray(arr) && arr.length > 1);
+            return false;
+        })) return true;
+    }
+
+    return false;
+}
+
+function getLeaderboardXp(u, isNeet) {
+    if (!u || typeof u !== 'object') return 0;
+    const prefix = isNeet ? 'neet_' : 'jee_';
+    const streamTotal = Number(u[`${prefix}totalXP`]);
+    const legacyTotal = Number(u.totalXP);
+
+    // Older records can contain a stale stream-specific total of 0 while their
+    // real score is still stored in the legacy aggregate field. Never let a
+    // zero stream field mask a non-zero existing score.
+    if (Number.isFinite(streamTotal) && streamTotal > 0) return streamTotal;
+    if (Number.isFinite(legacyTotal) && legacyTotal > 0) return legacyTotal;
+
+    // If neither aggregate exists/is populated, derive the score from the
+    // existing stream-specific components without changing stored data.
+    const syllabus = Number(u[`${prefix}syllabusXP`]);
+    const pyq = Number(u[`${prefix}pyqXP`]);
+    const notes = Number(u[`${prefix}notesXP`]);
+    const derived = [syllabus, pyq, notes].reduce((sum, value) =>
+        sum + (Number.isFinite(value) ? Math.max(0, value) : 0), 0
+    );
+    if (derived > 0) return derived;
+
+    const legacyComponents = [Number(u.syllabusXP), Number(u.pyqXP), Number(u.notesXP)];
+    return legacyComponents.reduce((sum, value) =>
+        sum + (Number.isFinite(value) ? Math.max(0, value) : 0), 0
+    );
+}
+
+function toggleLeaderboardExpanded() {
+    leaderboardShowAll = !leaderboardShowAll;
+    renderLeaderboardFromData(latestLeaderboardData);
+}
+window.toggleLeaderboardExpanded = toggleLeaderboardExpanded;
+
 function listenRealtimeLeaderboard() {
     const usersRef = ref(db, 'users');
     onValue(usersRef, (snapshot) => {
@@ -1331,6 +1442,7 @@ function renderLeaderboardFromData(data) {
     const tbody = document.getElementById('leaderboardTbody');
     if (!tbody) return;
 
+    latestLeaderboardData = data;
     const isNeet = userProfile.examType === 'NEET';
 
     if (document.getElementById('leaderboardHeaderTitle')) {
@@ -1345,17 +1457,19 @@ function renderLeaderboardFromData(data) {
 
     let rawUsers = (data && typeof data === 'object') ? Object.values(data) : [];
 
-    // Filter strictly by target exam stream
+    // Filter strictly by target exam stream.
     let filteredUsers = rawUsers.filter(u => {
         if (!u || !u.username) return false;
         const uStream = u.examType || 'JEE';
         return uStream === userProfile.examType;
     });
 
+    // Keep the current student's live calculated values in the leaderboard without
+    // changing the stored record. This ensures the active filter sees the latest
+    // local progress immediately after a study action.
     if (userProfile.isLoggedIn && userProfile.username && userProfile.username !== 'Student') {
         const myStats = calculateUserXP();
         const myIndex = filteredUsers.findIndex(u => u && u.username === userProfile.username);
-
         const myLiveData = {
             username: userProfile.username,
             targetYear: userProfile.targetYear || '2027',
@@ -1366,30 +1480,38 @@ function renderLeaderboardFromData(data) {
             completedSubtopics: myStats.completedSubtopics || 0,
             focusCount: myStats.focusCount || 0
         };
-
-        if (myIndex !== -1) filteredUsers[myIndex] = myLiveData;
-        else filteredUsers.push(myLiveData);
+        if (myIndex !== -1) {
+            filteredUsers[myIndex] = { ...filteredUsers[myIndex], ...myLiveData };
+        } else {
+            filteredUsers.push(myLiveData);
+        }
     }
 
-    filteredUsers.sort((a, b) => {
-        const aXp = isNeet ? (a.neet_totalXP ?? a.totalXP ?? 0) : (a.jee_totalXP ?? a.totalXP ?? 0);
-        const bXp = isNeet ? (b.neet_totalXP ?? b.totalXP ?? 0) : (b.jee_totalXP ?? b.totalXP ?? 0);
-        return bXp - aXp;
+    filteredUsers.sort((a, b) => getLeaderboardXp(b, isNeet) - getLeaderboardXp(a, isNeet));
+
+    // The default view contains only students with at least one progress data point > 1.
+    // This is display-only: no account is deleted, modified, hidden in Firebase, or reset.
+    const activeUsers = filteredUsers.filter(u => {
+        return isLeaderboardUserActive(u, isNeet);
     });
+    const displayUsers = leaderboardShowAll ? filteredUsers : activeUsers;
+    const hiddenCount = Math.max(0, filteredUsers.length - activeUsers.length);
 
     let myRank = '--';
     let html = '';
 
-    filteredUsers.forEach((u, idx) => {
-        const rank = idx + 1;
+    displayUsers.forEach((u) => {
+        // Rank is calculated against the same set the user is viewing. This keeps the
+        // default active leaderboard contiguous, while "Show More" reveals the full set.
+        const rank = displayUsers.indexOf(u) + 1;
         const isMe = u.username === userProfile.username;
         if (isMe) myRank = `#${rank}`;
 
-        const xp = isNeet ? (u.neet_totalXP ?? u.totalXP ?? 0) : (u.jee_totalXP ?? u.totalXP ?? 0);
-        const sylXp = isNeet ? (u.neet_syllabusXP ?? u.syllabusXP ?? 0) : (u.jee_syllabusXP ?? u.syllabusXP ?? 0);
-        const pyqXp = isNeet ? (u.neet_pyqXP ?? u.pyqXP ?? 0) : (u.jee_pyqXP ?? u.pyqXP ?? 0);
-        const finished = isNeet ? (u.neet_completedSubtopics ?? u.completedSubtopics ?? 0) : (u.jee_completedSubtopics ?? u.completedSubtopics ?? 0);
-        const focusNeeds = isNeet ? (u.neet_focusCount ?? u.focusCount ?? 0) : (u.jee_focusCount ?? u.focusCount ?? 0);
+        const xp = getLeaderboardXp(u, isNeet);
+        const sylXp = Number(isNeet ? (u.neet_syllabusXP ?? u.syllabusXP ?? 0) : (u.jee_syllabusXP ?? u.syllabusXP ?? 0)) || 0;
+        const pyqXp = Number(isNeet ? (u.neet_pyqXP ?? u.pyqXP ?? 0) : (u.jee_pyqXP ?? u.pyqXP ?? 0)) || 0;
+        const finished = Number(isNeet ? (u.neet_completedSubtopics ?? u.completedSubtopics ?? 0) : (u.jee_completedSubtopics ?? u.completedSubtopics ?? 0)) || 0;
+        const focusNeeds = Number(isNeet ? (u.neet_focusCount ?? u.focusCount ?? 0) : (u.jee_focusCount ?? u.focusCount ?? 0)) || 0;
 
         const lvl = getStudentLevel(xp);
         const rankBadgeHTML = `
@@ -1416,13 +1538,20 @@ function renderLeaderboardFromData(data) {
         `;
     });
 
-    // Update Sticky User Banner
+    const showMoreButton = document.getElementById('leaderboardShowMoreButton');
+    if (showMoreButton) {
+        showMoreButton.classList.toggle('hidden', hiddenCount === 0);
+        showMoreButton.textContent = leaderboardShowAll ? 'Show Less' : `Show More${hiddenCount ? ` (${hiddenCount})` : ''}`;
+        showMoreButton.setAttribute('aria-expanded', leaderboardShowAll ? 'true' : 'false');
+    }
+
+    // Update Sticky User Banner.
     const myStats = calculateUserXP();
     const myLvl = getStudentLevel(myStats.totalXP);
     if (document.getElementById('stickyUserRank')) document.getElementById('stickyUserRank').textContent = myRank;
     if (document.getElementById('stickyUsername')) document.getElementById('stickyUsername').innerHTML = `${userProfile.username} <span class="bg-amber-500 text-slate-900 text-[9px] px-2 py-0.5 rounded font-black">YOU</span>`;
     if (document.getElementById('stickyUserExamYear')) document.getElementById('stickyUserExamYear').textContent = `${userProfile.examType} Target ${userProfile.targetYear}`;
-    
+
     if (document.getElementById('stickyUserRankTag')) {
         const tagEl = document.getElementById('stickyUserRankTag');
         tagEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${myLvl.bg} ${myLvl.color} border ${myLvl.border}`;
