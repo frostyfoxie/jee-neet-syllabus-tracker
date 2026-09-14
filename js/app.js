@@ -20,11 +20,31 @@ const db = getDatabase(app);
 const PYQ_YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
 // User Credentials & Exam Profile stored locally
+// Keep the legacy jee_* keys for backward compatibility, but use a neutral examType key
+// as the canonical source so a NEET profile does not fall back to JEE on refresh.
+function normalizeExamType(value) {
+    return String(value || '').toUpperCase() === 'NEET' ? 'NEET' : 'JEE';
+}
+
+function getStoredExamType() {
+    const canonical = localStorage.getItem('examType');
+    const legacy = localStorage.getItem('jee_examType');
+    return normalizeExamType(canonical || legacy || 'JEE');
+}
+
+function persistExamType(type) {
+    const normalized = normalizeExamType(type);
+    localStorage.setItem('examType', normalized);
+    // Preserve the old key so existing installations/data continue to work.
+    localStorage.setItem('jee_examType', normalized);
+    return normalized;
+}
+
 let userProfile = {
     username: localStorage.getItem('jee_username') || 'Student',
     passcode: localStorage.getItem('jee_passcode') || '1234',
     targetYear: localStorage.getItem('jee_targetYear') || '2027',
-    examType: localStorage.getItem('jee_examType') || 'JEE', // 'JEE' or 'NEET'
+    examType: getStoredExamType(), // 'JEE' or 'NEET'
     isLoggedIn: localStorage.getItem('jee_isLoggedIn') === 'true'
 };
 
@@ -91,14 +111,21 @@ function getActiveState() {
 // Real-time listener for User Data strictly from Firebase RLDB
 function listenRealtimeUserData() {
     if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student') return;
-    
+
     const sanitizedUsername = userProfile.username.replace(/[.#$/\[\]]/g, '_');
     const userRef = ref(db, 'users/' + sanitizedUsername);
+    // A locally persisted stream is authoritative on this device. This prevents a stale
+    // Firebase snapshot from flipping a freshly selected NEET profile back to JEE on reload.
+    const storedExamType = localStorage.getItem('examType') || localStorage.getItem('jee_examType');
+    const hasLocalExamType = !!storedExamType;
 
     onValue(userRef, (snapshot) => {
         if (snapshot.exists()) {
             const val = snapshot.val() || {};
-            if (val.examType) userProfile.examType = val.examType;
+            if (val.examType && !hasLocalExamType) {
+                userProfile.examType = normalizeExamType(val.examType);
+                persistExamType(userProfile.examType);
+            }
             if (val.targetYear) userProfile.targetYear = val.targetYear;
 
             jeeUserState = val.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
@@ -1150,7 +1177,7 @@ window.handleAccountSync = async function(e) {
         localStorage.setItem('jee_username', un);
         localStorage.setItem('jee_passcode', pw);
         localStorage.setItem('jee_targetYear', yr);
-        localStorage.setItem('jee_examType', stream);
+        persistExamType(stream);
         localStorage.setItem('jee_isLoggedIn', 'true');
 
         updateProfileUI();
