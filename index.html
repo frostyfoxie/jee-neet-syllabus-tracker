@@ -3,18 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- Pre-paint exam bootstrap: prevent the JEE defaults from flashing before app.js loads. -->
-    <script>
-        (function () {
-            try {
-                const stored = String(localStorage.getItem('examType') || localStorage.getItem('jee_examType') || '').toUpperCase();
-                if (stored === 'NEET') document.documentElement.dataset.initialExam = 'NEET';
-                document.documentElement.classList.add('app-booting');
-            } catch (_) {
-                document.documentElement.classList.add('app-booting');
-            }
-        })();
-    </script>
     <title>Syllabus Tracker</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -53,8 +41,6 @@
     </script>
     
     <style>
-        html.app-booting body { visibility: hidden; }
-
         body { 
             font-family: 'Plus Jakarta Sans', sans-serif; 
             transition: background-color 0.3s ease, color 0.3s ease; 
@@ -381,6 +367,38 @@ html.dark .fluid-node {
                             <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800">
                                 <i class="fa-solid fa-bullseye text-blue-600" id="bannerExamIcon"></i> <span id="bannerYearTag">Target JEE 2027</span>
                             </span>
+
+                            <script>
+                                // Apply the saved exam stream instantly, before app.js (which
+                                // waits on a network fetch of the Firebase SDK) has loaded.
+                                // This prevents a brief "JEE" flash for NEET users on refresh.
+                                (function () {
+                                    try {
+                                        var isNeet = localStorage.getItem('jee_examType') === 'NEET';
+                                        if (!isNeet) return;
+
+                                        var year = localStorage.getItem('jee_targetYear') || '2027';
+
+                                        var badge = document.getElementById('appLogoBadge');
+                                        if (badge) badge.className = "w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-amber-500 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-emerald-500/20";
+
+                                        var title = document.getElementById('appTitleText');
+                                        if (title) title.textContent = "NEET Tracker";
+
+                                        var pill = document.getElementById('activeExamPill');
+                                        if (pill) {
+                                            pill.textContent = "NEET MODE";
+                                            pill.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 uppercase tracking-wider";
+                                        }
+
+                                        var icon = document.getElementById('bannerExamIcon');
+                                        if (icon) icon.className = "fa-solid fa-notes-medical text-emerald-600";
+
+                                        var bannerTag = document.getElementById('bannerYearTag');
+                                        if (bannerTag) bannerTag.textContent = "Target NEET " + year;
+                                    } catch (e) { /* localStorage unavailable - fall back to app.js */ }
+                                })();
+                            </script>
                             
                             <!-- Metallic Rank Badge Tag -->
                             <span id="dashboardRankBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-slate-500/10 text-slate-500 border border-slate-500/30">
@@ -581,15 +599,6 @@ html.dark .fluid-node {
                             </tr>
                         </thead>
                         <tbody id="leaderboardTbody" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
-                        <tfoot>
-                            <tr>
-                                <td colspan="8" class="px-5 py-4 text-center border-t border-slate-200/80 dark:border-slate-700">
-                                    <button id="leaderboardShowMoreButton" type="button" onclick="toggleLeaderboardExpanded()" class="hidden px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-200 text-xs font-extrabold border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-                                        Show More
-                                    </button>
-                                </td>
-                            </tr>
-                        </tfoot>
                     </table>
                 </div>
             </div>
@@ -886,42 +895,6 @@ html.dark .fluid-node {
     <footer class="mt-auto py-6 text-center text-xs text-slate-400 border-t border-slate-200/60 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40">
         <p>Created by <a href="https://instagram.com/oneinagoogolplex._" target="_blank" rel="noopener noreferrer" class="font-bold text-brand-600 hover:underline">@oneinagoogolplex._</a></p>
     </footer>
-
-    <!-- Pre-module hydration: keep the first visible state aligned with the persisted exam. -->
-    <script>
-        (function () {
-            try {
-                const exam = String(localStorage.getItem('examType') || localStorage.getItem('jee_examType') || 'JEE').toUpperCase() === 'NEET' ? 'NEET' : 'JEE';
-                const year = localStorage.getItem('jee_targetYear') || '2027';
-                const title = document.getElementById('appTitleText');
-                const pill = document.getElementById('activeExamPill');
-                const yearDisplay = document.getElementById('targetYearDisplay');
-                const banner = document.getElementById('bannerYearTag');
-                const bannerIcon = document.getElementById('bannerExamIcon');
-
-                if (title) title.textContent = exam === 'NEET' ? 'NEET Tracker' : 'JEE Tracker';
-                if (pill) {
-                    pill.textContent = exam === 'NEET' ? 'NEET MODE' : 'JEE MODE';
-                    pill.className = exam === 'NEET'
-                        ? 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 uppercase tracking-wider'
-                        : 'text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 uppercase tracking-wider';
-                }
-                if (yearDisplay) yearDisplay.textContent = `Target ${exam} ${year}`;
-                if (banner) banner.textContent = `Target ${exam} ${year}`;
-                if (bannerIcon) bannerIcon.className = exam === 'NEET' ? 'fa-solid fa-notes-medical text-emerald-600' : 'fa-solid fa-bullseye text-blue-600';
-                const leaderboardTitle = document.getElementById('leaderboardHeaderTitle');
-                const leaderboardPill = document.getElementById('leaderboardStreamPill');
-                if (leaderboardTitle) leaderboardTitle.textContent = `${exam} Live Leaderboard`;
-                if (leaderboardPill) leaderboardPill.textContent = exam;
-
-                document.querySelectorAll('input[name="examStreamInput"]').forEach(input => {
-                    input.checked = input.value === exam;
-                });
-            } catch (_) {
-                // app.js remains the authoritative renderer.
-            }
-        })();
-    </script>
 
     <!-- Toast Container -->
     <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
