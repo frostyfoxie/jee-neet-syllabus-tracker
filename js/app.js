@@ -1181,49 +1181,67 @@ window.handleAccountSync = async function(e) {
 
     const sanitizedUsername = un.replace(/[.#$/\[\]]/g, '_');
     const userRef = ref(db, 'users/' + sanitizedUsername);
+    let existingData = null;
 
+    // IMPORTANT: only the actual account lookup belongs in the login failure path.
+    // Rendering, listeners, and background syncing must never turn a successful
+    // login into a false "Sync error" toast.
     try {
         const snapshot = await get(userRef);
-        if (snapshot.exists()) {
-            const existingData = snapshot.val();
-            if (existingData.passcode && existingData.passcode !== pw) {
-                showToast('Incorrect password!', 'fa-lock', 'rose');
-                return;
-            }
-            jeeUserState = existingData.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-            neetUserState = existingData.neet_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-        } else {
-            jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-            neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+        existingData = snapshot.exists() ? (snapshot.val() || {}) : null;
+
+        if (existingData?.passcode && existingData.passcode !== pw) {
+            showToast('Incorrect password!', 'fa-lock', 'rose');
+            return;
         }
-
-        userProfile.username = un;
-        userProfile.passcode = pw;
-        userProfile.targetYear = yr;
-        userProfile.examType = stream;
-        userProfile.isLoggedIn = true;
-
-        localStorage.setItem('jee_username', un);
-        localStorage.setItem('jee_passcode', pw);
-        localStorage.setItem('jee_targetYear', yr);
-        persistExamType(stream);
-        localStorage.setItem('jee_isLoggedIn', 'true');
-
-        updateProfileUI();
-        updateExamThemeUI();
-        syncUserToFirebase();
-        
-        listenRealtimeUserData();
-        listenRealtimeLeaderboard();
-        
-        renderDynamicTabHeader();
-        renderActiveTab();
-        closeSyncModal();
-        showToast(`Welcome back, ${un}!`, 'fa-user-check', 'emerald');
     } catch (err) {
-        console.error("Account sync error:", err);
-        showToast('Sync error. Try again.', 'fa-triangle-exclamation', 'rose');
+        console.error('Account lookup error:', err);
+        showToast('Unable to verify account. Please try again.', 'fa-triangle-exclamation', 'rose');
+        return;
     }
+
+    if (existingData) {
+        jeeUserState = existingData.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+        neetUserState = existingData.neet_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+    } else {
+        jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+        neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+    }
+
+    // Commit the authenticated local session BEFORE any rendering/listener work.
+    // From this point onward, the login panel must close and the homepage must open.
+    userProfile.username = un;
+    userProfile.passcode = pw;
+    userProfile.targetYear = yr;
+    userProfile.examType = normalizeExamType(stream);
+    userProfile.isLoggedIn = true;
+
+    localStorage.setItem('jee_username', un);
+    localStorage.setItem('jee_passcode', pw);
+    localStorage.setItem('jee_targetYear', yr);
+    persistExamType(userProfile.examType);
+    localStorage.setItem('jee_isLoggedIn', 'true');
+
+    // Close the login panel immediately after successful verification.
+    closeSyncModal();
+
+    // UI initialization is intentionally outside the login failure path.
+    // A rendering/listener exception must not falsely report a login failure.
+    try { updateProfileUI(); } catch (err) { console.error('Profile UI error:', err); }
+    try { updateExamThemeUI(); } catch (err) { console.error('Exam theme UI error:', err); }
+    try { renderDynamicTabHeader(); } catch (err) { console.error('Tab header render error:', err); }
+    try { renderActiveTab(); } catch (err) { console.error('Initial page render error:', err); }
+    try { listenRealtimeUserData(); } catch (err) { console.error('User realtime listener error:', err); }
+    try { listenRealtimeLeaderboard(); } catch (err) { console.error('Leaderboard realtime listener error:', err); }
+
+    // Cloud persistence is background work. Never block or invalidate a successful login.
+    try {
+        syncUserToFirebase();
+    } catch (err) {
+        console.error('Background account sync error:', err);
+    }
+
+    showToast(`Welcome back, ${un}!`, 'fa-user-check', 'emerald');
 };
 
 window.handleUpdatePassword = async function(e) {
