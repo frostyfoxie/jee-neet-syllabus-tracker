@@ -20,31 +20,11 @@ const db = getDatabase(app);
 const PYQ_YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
 // User Credentials & Exam Profile stored locally
-// Keep the legacy jee_* keys for backward compatibility, but use a neutral examType key
-// as the canonical source so a NEET profile does not fall back to JEE on refresh.
-function normalizeExamType(value) {
-    return String(value || '').toUpperCase() === 'NEET' ? 'NEET' : 'JEE';
-}
-
-function getStoredExamType() {
-    const canonical = localStorage.getItem('examType');
-    const legacy = localStorage.getItem('jee_examType');
-    return normalizeExamType(canonical || legacy || 'JEE');
-}
-
-function persistExamType(type) {
-    const normalized = normalizeExamType(type);
-    localStorage.setItem('examType', normalized);
-    // Preserve the old key so existing installations/data continue to work.
-    localStorage.setItem('jee_examType', normalized);
-    return normalized;
-}
-
 let userProfile = {
     username: localStorage.getItem('jee_username') || 'Student',
     passcode: localStorage.getItem('jee_passcode') || '1234',
     targetYear: localStorage.getItem('jee_targetYear') || '2027',
-    examType: getStoredExamType(), // 'JEE' or 'NEET'
+    examType: localStorage.getItem('jee_examType') || 'JEE', // 'JEE' or 'NEET'
     isLoggedIn: localStorage.getItem('jee_isLoggedIn') === 'true'
 };
 
@@ -62,19 +42,6 @@ let currentPyqExamType = 'mains'; // 'mains', 'adv', or 'neet'
 let tempPyqSelection = { mains: [], adv: [], neet: [] };
 
 let currentActiveNoteChapter = '';
-
-// Keep the status control instantaneous while coalescing rapid slider clicks into
-// one background Firebase write. This protects Firebase/render performance without
-// adding visible delay to the student's interaction.
-let statusSyncTimer = null;
-
-function scheduleStatusFirebaseSync() {
-    clearTimeout(statusSyncTimer);
-    statusSyncTimer = setTimeout(() => {
-        statusSyncTimer = null;
-        syncUserToFirebase();
-    }, 150);
-}
 
 // 10-Tier Metallic Rank System Engine
 function getStudentLevel(xp) {
@@ -96,22 +63,16 @@ window.addEventListener('DOMContentLoaded', async () => {
     updateExamThemeUI();
     updateProfileUI();
     updateExamCountdowns();
-    syncExamStreamInputs();
 
     listenRealtimeLeaderboard();
 
     if (userProfile.isLoggedIn && userProfile.username && userProfile.username !== 'Student') {
-        renderDynamicTabHeader();
-        renderActiveTab();
         listenRealtimeUserData();
     } else {
         renderDynamicTabHeader();
         renderActiveTab();
         openSyncModal();
     }
-
-    // Release the pre-paint guard only after the first correct exam-specific render.
-    document.documentElement.classList.remove('app-booting');
 
     setInterval(updateExamCountdowns, 60000);
 });
@@ -130,21 +91,14 @@ function getActiveState() {
 // Real-time listener for User Data strictly from Firebase RLDB
 function listenRealtimeUserData() {
     if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student') return;
-
+    
     const sanitizedUsername = userProfile.username.replace(/[.#$/\[\]]/g, '_');
     const userRef = ref(db, 'users/' + sanitizedUsername);
-    // A locally persisted stream is authoritative on this device. This prevents a stale
-    // Firebase snapshot from flipping a freshly selected NEET profile back to JEE on reload.
-    const storedExamType = localStorage.getItem('examType') || localStorage.getItem('jee_examType');
-    const hasLocalExamType = !!storedExamType;
 
     onValue(userRef, (snapshot) => {
         if (snapshot.exists()) {
             const val = snapshot.val() || {};
-            if (val.examType && !hasLocalExamType) {
-                userProfile.examType = normalizeExamType(val.examType);
-                persistExamType(userProfile.examType);
-            }
+            if (val.examType) userProfile.examType = val.examType;
             if (val.targetYear) userProfile.targetYear = val.targetYear;
 
             jeeUserState = val.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
@@ -427,6 +381,7 @@ function renderSpacedRepetitionAnalytics() {
     const repetitionCard = document.getElementById('spacedRepetitionCard');
     if (!guidanceCard || !repetitionCard) return;
 
+    const now = Date.now();
     const ONE_DAY = 24 * 60 * 60 * 1000;
     let oldestTopic = null, maxTimeDiff = 0, focusSubCount = 0, targetFocusSub = '';
 
@@ -946,9 +901,7 @@ window.updateSubtopicStatusDirect = function(safeKey, newStatus) {
     activeState.statuses[key] = newStatus;
     activeState.timestamps[key] = Date.now();
 
-    // Keep the original immediate UI behavior: the slider/table redraws at once.
-    // Only the expensive cloud write is coalesced in the background.
-    scheduleStatusFirebaseSync();
+    syncUserToFirebase();
     renderSubjectSubtopics();
     showToast(`Status set to ${newStatus}`, 'fa-circle-dot', 'emerald');
 };
@@ -1134,7 +1087,6 @@ window.savePyqModal = function() {
 
 // Account Modal Sub-Tab Switching
 window.switchModalTab = function(tab) {
-    if (tab === 'login') syncExamStreamInputs();
     ['login', 'profile', 'danger'].forEach(t => {
         document.getElementById(`modalSec-${t}`)?.classList.add('hidden');
         const btn = document.getElementById(`modalTab-${t}`);
@@ -1149,18 +1101,16 @@ window.switchModalTab = function(tab) {
     }
 };
 
-function syncExamStreamInputs() {
-    const selectedExam = normalizeExamType(userProfile.examType);
-    document.querySelectorAll('input[name="examStreamInput"]').forEach(input => {
-        input.checked = input.value === selectedExam;
-    });
-}
-
 window.openSyncModal = function() {
     if (document.getElementById('syncUsernameInput')) document.getElementById('syncUsernameInput').value = userProfile.username !== 'Student' ? userProfile.username : '';
     if (document.getElementById('syncPasswordInput')) document.getElementById('syncPasswordInput').value = userProfile.passcode;
     if (document.getElementById('syncYearInput')) document.getElementById('syncYearInput').value = userProfile.targetYear;
-    syncExamStreamInputs();
+
+    // Reflect the currently active exam stream in the radio selector
+    // instead of always defaulting back to JEE.
+    const streamRadio = document.querySelector(`input[name="examStreamInput"][value="${userProfile.examType}"]`);
+    if (streamRadio) streamRadio.checked = true;
+
     switchModalTab('login');
     document.getElementById('syncModal')?.classList.remove('hidden');
 };
@@ -1181,67 +1131,49 @@ window.handleAccountSync = async function(e) {
 
     const sanitizedUsername = un.replace(/[.#$/\[\]]/g, '_');
     const userRef = ref(db, 'users/' + sanitizedUsername);
-    let existingData = null;
 
-    // IMPORTANT: only the actual account lookup belongs in the login failure path.
-    // Rendering, listeners, and background syncing must never turn a successful
-    // login into a false "Sync error" toast.
     try {
         const snapshot = await get(userRef);
-        existingData = snapshot.exists() ? (snapshot.val() || {}) : null;
-
-        if (existingData?.passcode && existingData.passcode !== pw) {
-            showToast('Incorrect password!', 'fa-lock', 'rose');
-            return;
+        if (snapshot.exists()) {
+            const existingData = snapshot.val();
+            if (existingData.passcode && existingData.passcode !== pw) {
+                showToast('Incorrect password!', 'fa-lock', 'rose');
+                return;
+            }
+            jeeUserState = existingData.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+            neetUserState = existingData.neet_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+        } else {
+            jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+            neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
         }
-    } catch (err) {
-        console.error('Account lookup error:', err);
-        showToast('Unable to verify account. Please try again.', 'fa-triangle-exclamation', 'rose');
-        return;
-    }
 
-    if (existingData) {
-        jeeUserState = existingData.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-        neetUserState = existingData.neet_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-    } else {
-        jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-        neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-    }
+        userProfile.username = un;
+        userProfile.passcode = pw;
+        userProfile.targetYear = yr;
+        userProfile.examType = stream;
+        userProfile.isLoggedIn = true;
 
-    // Commit the authenticated local session BEFORE any rendering/listener work.
-    // From this point onward, the login panel must close and the homepage must open.
-    userProfile.username = un;
-    userProfile.passcode = pw;
-    userProfile.targetYear = yr;
-    userProfile.examType = normalizeExamType(stream);
-    userProfile.isLoggedIn = true;
+        localStorage.setItem('jee_username', un);
+        localStorage.setItem('jee_passcode', pw);
+        localStorage.setItem('jee_targetYear', yr);
+        localStorage.setItem('jee_examType', stream);
+        localStorage.setItem('jee_isLoggedIn', 'true');
 
-    localStorage.setItem('jee_username', un);
-    localStorage.setItem('jee_passcode', pw);
-    localStorage.setItem('jee_targetYear', yr);
-    persistExamType(userProfile.examType);
-    localStorage.setItem('jee_isLoggedIn', 'true');
-
-    // Close the login panel immediately after successful verification.
-    closeSyncModal();
-
-    // UI initialization is intentionally outside the login failure path.
-    // A rendering/listener exception must not falsely report a login failure.
-    try { updateProfileUI(); } catch (err) { console.error('Profile UI error:', err); }
-    try { updateExamThemeUI(); } catch (err) { console.error('Exam theme UI error:', err); }
-    try { renderDynamicTabHeader(); } catch (err) { console.error('Tab header render error:', err); }
-    try { renderActiveTab(); } catch (err) { console.error('Initial page render error:', err); }
-    try { listenRealtimeUserData(); } catch (err) { console.error('User realtime listener error:', err); }
-    try { listenRealtimeLeaderboard(); } catch (err) { console.error('Leaderboard realtime listener error:', err); }
-
-    // Cloud persistence is background work. Never block or invalidate a successful login.
-    try {
+        updateProfileUI();
+        updateExamThemeUI();
         syncUserToFirebase();
+        
+        listenRealtimeUserData();
+        listenRealtimeLeaderboard();
+        
+        renderDynamicTabHeader();
+        renderActiveTab();
+        closeSyncModal();
+        showToast(`Welcome back, ${un}!`, 'fa-user-check', 'emerald');
     } catch (err) {
-        console.error('Background account sync error:', err);
+        console.error("Account sync error:", err);
+        showToast('Sync error. Try again.', 'fa-triangle-exclamation', 'rose');
     }
-
-    showToast(`Welcome back, ${un}!`, 'fa-user-check', 'emerald');
 };
 
 window.handleUpdatePassword = async function(e) {
@@ -1346,79 +1278,6 @@ function updateProfileUI() {
 }
 
 // Strictly Isolated Leaderboards
-let leaderboardShowAll = false;
-let latestLeaderboardData = null;
-
-// A student is considered "active" for the default leaderboard only when at least
-// one real progress data point for the selected exam stream is strictly greater than 1.
-// This is intentionally NOT based on last-seen, login, timestamps, or account age.
-function isLeaderboardUserActive(u, isNeet) {
-    if (!u || typeof u !== 'object') return false;
-
-    const prefix = isNeet ? 'neet_' : 'jee_';
-    const progressKeys = [
-        `${prefix}totalXP`,
-        `${prefix}syllabusXP`,
-        `${prefix}pyqXP`,
-        `${prefix}completedSubtopics`,
-        `${prefix}focusCount`,
-        `${prefix}revisedCount`,
-        `${prefix}notesXP`,
-        `${prefix}masteredCount`,
-        `${prefix}developingCount`
-    ];
-
-    // Also support the older unprefixed aggregate fields used by existing records.
-    const legacyKeys = [
-        'totalXP', 'syllabusXP', 'pyqXP', 'completedSubtopics',
-        'focusCount', 'revisedCount', 'notesXP', 'masteredCount', 'developingCount'
-    ];
-
-    const numericProgress = [...progressKeys, ...legacyKeys].some(key => {
-        const value = Number(u[key]);
-        return Number.isFinite(value) && value > 1;
-    });
-    if (numericProgress) return true;
-
-    // Derive progress from the existing per-exam state when aggregate counters are
-    // absent. Timestamps are deliberately ignored because they are not progress data.
-    const stateKeys = isNeet ? ['neet_userState', 'userState'] : ['jee_userState', 'userState'];
-    for (const stateKey of stateKeys) {
-        const state = u[stateKey];
-        if (!state || typeof state !== 'object') continue;
-
-        const collectionLengths = [
-            state.revisions, state.pyq, state.focusMarked, state.chapterNotes
-        ].map(value => value && typeof value === 'object' ? Object.keys(value).length : 0);
-
-        if (collectionLengths.some(count => count > 1)) return true;
-
-        // More than one recorded revision/answer inside a single collection also
-        // counts as a progress data point > 1.
-        const revisions = state.revisions;
-        if (revisions && typeof revisions === 'object' && Object.values(revisions).some(v => Array.isArray(v) && v.length > 1)) return true;
-
-        const pyq = state.pyq;
-        if (pyq && typeof pyq === 'object' && Object.values(pyq).some(v => {
-            if (Array.isArray(v)) return v.length > 1;
-            if (v && typeof v === 'object') return Object.values(v).some(arr => Array.isArray(arr) && arr.length > 1);
-            return false;
-        })) return true;
-    }
-
-    return false;
-}
-
-function getLeaderboardXp(u, isNeet) {
-    return Number(isNeet ? (u?.neet_totalXP ?? u?.totalXP ?? 0) : (u?.jee_totalXP ?? u?.totalXP ?? 0)) || 0;
-}
-
-function toggleLeaderboardExpanded() {
-    leaderboardShowAll = !leaderboardShowAll;
-    renderLeaderboardFromData(latestLeaderboardData);
-}
-window.toggleLeaderboardExpanded = toggleLeaderboardExpanded;
-
 function listenRealtimeLeaderboard() {
     const usersRef = ref(db, 'users');
     onValue(usersRef, (snapshot) => {
@@ -1436,16 +1295,7 @@ function renderLeaderboardFromData(data) {
     const tbody = document.getElementById('leaderboardTbody');
     if (!tbody) return;
 
-    latestLeaderboardData = data;
     const isNeet = userProfile.examType === 'NEET';
-
-    // The leaderboard score must always come from the current in-memory exam state.
-    // Do not rely on the dashboard/subject renderer to populate this field: the
-    // leaderboard can be opened before that renderer runs, which previously left
-    // the header stuck at the HTML default of 0 XP.
-    const leaderboardMyStats = calculateUserXP(getActiveState(), userProfile.examType);
-    const leaderboardScoreEl = document.getElementById('userXpScoreDisplay');
-    if (leaderboardScoreEl) leaderboardScoreEl.textContent = `${leaderboardMyStats.totalXP} XP`;
 
     if (document.getElementById('leaderboardHeaderTitle')) {
         document.getElementById('leaderboardHeaderTitle').textContent = `${userProfile.examType} Live Leaderboard`;
@@ -1459,19 +1309,17 @@ function renderLeaderboardFromData(data) {
 
     let rawUsers = (data && typeof data === 'object') ? Object.values(data) : [];
 
-    // Filter strictly by target exam stream.
+    // Filter strictly by target exam stream
     let filteredUsers = rawUsers.filter(u => {
         if (!u || !u.username) return false;
         const uStream = u.examType || 'JEE';
         return uStream === userProfile.examType;
     });
 
-    // Keep the current student's live calculated values in the leaderboard without
-    // changing the stored record. This ensures the active filter sees the latest
-    // local progress immediately after a study action.
     if (userProfile.isLoggedIn && userProfile.username && userProfile.username !== 'Student') {
         const myStats = calculateUserXP();
         const myIndex = filteredUsers.findIndex(u => u && u.username === userProfile.username);
+
         const myLiveData = {
             username: userProfile.username,
             targetYear: userProfile.targetYear || '2027',
@@ -1482,38 +1330,30 @@ function renderLeaderboardFromData(data) {
             completedSubtopics: myStats.completedSubtopics || 0,
             focusCount: myStats.focusCount || 0
         };
-        if (myIndex !== -1) {
-            filteredUsers[myIndex] = { ...filteredUsers[myIndex], ...myLiveData };
-        } else {
-            filteredUsers.push(myLiveData);
-        }
+
+        if (myIndex !== -1) filteredUsers[myIndex] = myLiveData;
+        else filteredUsers.push(myLiveData);
     }
 
-    filteredUsers.sort((a, b) => getLeaderboardXp(b, isNeet) - getLeaderboardXp(a, isNeet));
-
-    // The default view contains only students with at least one progress data point > 1.
-    // This is display-only: no account is deleted, modified, hidden in Firebase, or reset.
-    const activeUsers = filteredUsers.filter(u => {
-        return isLeaderboardUserActive(u, isNeet);
+    filteredUsers.sort((a, b) => {
+        const aXp = isNeet ? (a.neet_totalXP ?? a.totalXP ?? 0) : (a.jee_totalXP ?? a.totalXP ?? 0);
+        const bXp = isNeet ? (b.neet_totalXP ?? b.totalXP ?? 0) : (b.jee_totalXP ?? b.totalXP ?? 0);
+        return bXp - aXp;
     });
-    const displayUsers = leaderboardShowAll ? filteredUsers : activeUsers;
-    const hiddenCount = Math.max(0, filteredUsers.length - activeUsers.length);
 
     let myRank = '--';
     let html = '';
 
-    displayUsers.forEach((u) => {
-        // Rank is calculated against the same set the user is viewing. This keeps the
-        // default active leaderboard contiguous, while "Show More" reveals the full set.
-        const rank = displayUsers.indexOf(u) + 1;
+    filteredUsers.forEach((u, idx) => {
+        const rank = idx + 1;
         const isMe = u.username === userProfile.username;
         if (isMe) myRank = `#${rank}`;
 
-        const xp = getLeaderboardXp(u, isNeet);
-        const sylXp = Number(isNeet ? (u.neet_syllabusXP ?? u.syllabusXP ?? 0) : (u.jee_syllabusXP ?? u.syllabusXP ?? 0)) || 0;
-        const pyqXp = Number(isNeet ? (u.neet_pyqXP ?? u.pyqXP ?? 0) : (u.jee_pyqXP ?? u.pyqXP ?? 0)) || 0;
-        const finished = Number(isNeet ? (u.neet_completedSubtopics ?? u.completedSubtopics ?? 0) : (u.jee_completedSubtopics ?? u.completedSubtopics ?? 0)) || 0;
-        const focusNeeds = Number(isNeet ? (u.neet_focusCount ?? u.focusCount ?? 0) : (u.jee_focusCount ?? u.focusCount ?? 0)) || 0;
+        const xp = isNeet ? (u.neet_totalXP ?? u.totalXP ?? 0) : (u.jee_totalXP ?? u.totalXP ?? 0);
+        const sylXp = isNeet ? (u.neet_syllabusXP ?? u.syllabusXP ?? 0) : (u.jee_syllabusXP ?? u.syllabusXP ?? 0);
+        const pyqXp = isNeet ? (u.neet_pyqXP ?? u.pyqXP ?? 0) : (u.jee_pyqXP ?? u.pyqXP ?? 0);
+        const finished = isNeet ? (u.neet_completedSubtopics ?? u.completedSubtopics ?? 0) : (u.jee_completedSubtopics ?? u.completedSubtopics ?? 0);
+        const focusNeeds = isNeet ? (u.neet_focusCount ?? u.focusCount ?? 0) : (u.jee_focusCount ?? u.focusCount ?? 0);
 
         const lvl = getStudentLevel(xp);
         const rankBadgeHTML = `
@@ -1540,20 +1380,13 @@ function renderLeaderboardFromData(data) {
         `;
     });
 
-    const showMoreButton = document.getElementById('leaderboardShowMoreButton');
-    if (showMoreButton) {
-        showMoreButton.classList.toggle('hidden', hiddenCount === 0);
-        showMoreButton.textContent = leaderboardShowAll ? 'Show Less' : `Show More${hiddenCount ? ` (${hiddenCount})` : ''}`;
-        showMoreButton.setAttribute('aria-expanded', leaderboardShowAll ? 'true' : 'false');
-    }
-
-    // Update Sticky User Banner.
+    // Update Sticky User Banner
     const myStats = calculateUserXP();
     const myLvl = getStudentLevel(myStats.totalXP);
     if (document.getElementById('stickyUserRank')) document.getElementById('stickyUserRank').textContent = myRank;
     if (document.getElementById('stickyUsername')) document.getElementById('stickyUsername').innerHTML = `${userProfile.username} <span class="bg-amber-500 text-slate-900 text-[9px] px-2 py-0.5 rounded font-black">YOU</span>`;
     if (document.getElementById('stickyUserExamYear')) document.getElementById('stickyUserExamYear').textContent = `${userProfile.examType} Target ${userProfile.targetYear}`;
-
+    
     if (document.getElementById('stickyUserRankTag')) {
         const tagEl = document.getElementById('stickyUserRankTag');
         tagEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${myLvl.bg} ${myLvl.color} border ${myLvl.border}`;
