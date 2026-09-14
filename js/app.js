@@ -83,16 +83,22 @@ window.addEventListener('DOMContentLoaded', async () => {
     updateExamThemeUI();
     updateProfileUI();
     updateExamCountdowns();
+    syncExamStreamInputs();
 
     listenRealtimeLeaderboard();
 
     if (userProfile.isLoggedIn && userProfile.username && userProfile.username !== 'Student') {
+        renderDynamicTabHeader();
+        renderActiveTab();
         listenRealtimeUserData();
     } else {
         renderDynamicTabHeader();
         renderActiveTab();
         openSyncModal();
     }
+
+    // Release the pre-paint guard only after the first correct exam-specific render.
+    document.documentElement.classList.remove('app-booting');
 
     setInterval(updateExamCountdowns, 60000);
 });
@@ -1114,6 +1120,7 @@ window.savePyqModal = function() {
 
 // Account Modal Sub-Tab Switching
 window.switchModalTab = function(tab) {
+    if (tab === 'login') syncExamStreamInputs();
     ['login', 'profile', 'danger'].forEach(t => {
         document.getElementById(`modalSec-${t}`)?.classList.add('hidden');
         const btn = document.getElementById(`modalTab-${t}`);
@@ -1128,10 +1135,18 @@ window.switchModalTab = function(tab) {
     }
 };
 
+function syncExamStreamInputs() {
+    const selectedExam = normalizeExamType(userProfile.examType);
+    document.querySelectorAll('input[name="examStreamInput"]').forEach(input => {
+        input.checked = input.value === selectedExam;
+    });
+}
+
 window.openSyncModal = function() {
     if (document.getElementById('syncUsernameInput')) document.getElementById('syncUsernameInput').value = userProfile.username !== 'Student' ? userProfile.username : '';
     if (document.getElementById('syncPasswordInput')) document.getElementById('syncPasswordInput').value = userProfile.passcode;
     if (document.getElementById('syncYearInput')) document.getElementById('syncYearInput').value = userProfile.targetYear;
+    syncExamStreamInputs();
     switchModalTab('login');
     document.getElementById('syncModal')?.classList.remove('hidden');
 };
