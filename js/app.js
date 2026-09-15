@@ -88,6 +88,13 @@ function getActiveState() {
     return userProfile.examType === 'NEET' ? neetUserState : jeeUserState;
 }
 
+// Guards against the write/listener race condition: when a local edit is queued or being
+// written, we ignore the realtime echo of our own write instead of letting it clobber
+// in-progress local state and force a mid-click re-render (which was causing the glitch/freeze
+// when toggling multiple subtopic statuses quickly).
+let syncDebounceTimer = null;
+let syncInFlight = false;
+
 // Real-time listener for User Data strictly from Firebase RLDB
 function listenRealtimeUserData() {
     if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student') return;
@@ -96,6 +103,12 @@ function listenRealtimeUserData() {
     const userRef = ref(db, 'users/' + sanitizedUsername);
 
     onValue(userRef, (snapshot) => {
+        // Skip processing while we still have a local write queued or in-flight. Otherwise,
+        // rapid clicks each schedule a write, and their echoes/completions can arrive out of
+        // order -- an older snapshot landing after a newer one would overwrite the latest
+        // clicks and trigger a full re-render mid-interaction.
+        if (syncDebounceTimer || syncInFlight) return;
+
         if (snapshot.exists()) {
             const val = snapshot.val() || {};
             if (val.examType) userProfile.examType = val.examType;
@@ -111,42 +124,53 @@ function listenRealtimeUserData() {
     });
 }
 
-// Immediate write to Firebase RLDB
+// Debounced write to Firebase RLDB. Rapid successive edits (e.g. toggling several subtopic
+// statuses quickly) are collapsed into a single write instead of firing one write per click,
+// which removes the out-of-order-completion race that was freezing/corrupting the UI.
 function syncUserToFirebase() {
     if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student') return;
-    
-    const jeeStats = calculateUserXP(jeeUserState, 'JEE');
-    const neetStats = calculateUserXP(neetUserState, 'NEET');
-    const sanitizedUsername = userProfile.username.replace(/[.#$/\[\]]/g, '_');
-    const userRef = ref(db, 'users/' + sanitizedUsername);
 
-    set(userRef, {
-        username: userProfile.username,
-        passcode: userProfile.passcode,
-        targetYear: userProfile.targetYear,
-        examType: userProfile.examType,
-        
-        jee_totalXP: jeeStats.totalXP,
-        jee_syllabusXP: jeeStats.syllabusXP,
-        jee_pyqXP: jeeStats.pyqXP,
-        jee_completedSubtopics: jeeStats.completedSubtopics,
-        jee_focusCount: jeeStats.focusCount,
-        jee_userState: jeeUserState,
+    if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
 
-        neet_totalXP: neetStats.totalXP,
-        neet_syllabusXP: neetStats.syllabusXP,
-        neet_pyqXP: neetStats.pyqXP,
-        neet_completedSubtopics: neetStats.completedSubtopics,
-        neet_focusCount: neetStats.focusCount,
-        neet_userState: neetUserState,
+    syncDebounceTimer = setTimeout(() => {
+        syncDebounceTimer = null;
+        syncInFlight = true;
 
-        lastUpdated: Date.now()
-    }).then(() => {
-        const syncStatusEl = document.getElementById('syncStatus');
-        if (syncStatusEl) syncStatusEl.textContent = "Synced";
-    }).catch((err) => {
-        console.error("Firebase Sync Error:", err);
-    });
+        const jeeStats = calculateUserXP(jeeUserState, 'JEE');
+        const neetStats = calculateUserXP(neetUserState, 'NEET');
+        const sanitizedUsername = userProfile.username.replace(/[.#$/\[\]]/g, '_');
+        const userRef = ref(db, 'users/' + sanitizedUsername);
+
+        set(userRef, {
+            username: userProfile.username,
+            passcode: userProfile.passcode,
+            targetYear: userProfile.targetYear,
+            examType: userProfile.examType,
+
+            jee_totalXP: jeeStats.totalXP,
+            jee_syllabusXP: jeeStats.syllabusXP,
+            jee_pyqXP: jeeStats.pyqXP,
+            jee_completedSubtopics: jeeStats.completedSubtopics,
+            jee_focusCount: jeeStats.focusCount,
+            jee_userState: jeeUserState,
+
+            neet_totalXP: neetStats.totalXP,
+            neet_syllabusXP: neetStats.syllabusXP,
+            neet_pyqXP: neetStats.pyqXP,
+            neet_completedSubtopics: neetStats.completedSubtopics,
+            neet_focusCount: neetStats.focusCount,
+            neet_userState: neetUserState,
+
+            lastUpdated: Date.now()
+        }).then(() => {
+            const syncStatusEl = document.getElementById('syncStatus');
+            if (syncStatusEl) syncStatusEl.textContent = "Synced";
+        }).catch((err) => {
+            console.error("Firebase Sync Error:", err);
+        }).finally(() => {
+            syncInFlight = false;
+        });
+    }, 500);
 }
 
 // Dynamic Theme Adjustment for JEE (Blue) vs NEET (Emerald)
