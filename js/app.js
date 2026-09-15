@@ -203,6 +203,7 @@ function renderDynamicTabHeader() {
         "Physical Chemistry": "fa-vial text-cyan-600",
         "Inorganic Chemistry": "fa-flask text-emerald-600",
         "Organic Chemistry": "fa-dna text-purple-600",
+        "Chemistry": "fa-flask text-emerald-600",
         "Mathematics": "fa-calculator text-amber-600",
         "Botany": "fa-plant-wilt text-emerald-600",
         "Zoology": "fa-paw text-teal-600"
@@ -539,6 +540,7 @@ function renderDashboard() {
         "Physical Chemistry": { icon: "fa-vial", color: "cyan", bg: "from-cyan-600 to-teal-700" },
         "Inorganic Chemistry": { icon: "fa-flask", color: "emerald", bg: "from-emerald-600 to-green-700" },
         "Organic Chemistry": { icon: "fa-dna", color: "purple", bg: "from-purple-600 to-indigo-800" },
+        "Chemistry": { icon: "fa-flask", color: "emerald", bg: "from-emerald-600 to-green-700" },
         "Mathematics": { icon: "fa-calculator", color: "amber", bg: "from-amber-500 to-orange-600" },
         "Botany": { icon: "fa-plant-wilt", color: "emerald", bg: "from-emerald-600 to-teal-700" },
         "Zoology": { icon: "fa-paw", color: "teal", bg: "from-teal-600 to-cyan-700" }
