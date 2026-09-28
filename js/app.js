@@ -2,17 +2,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 import { getDatabase, ref, set, get, remove, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 import { SYLLABUS } from './data/syllabus.js';
 
-// Firebase Configuration
-const firebaseConfig = {
-    apiKey: "AIzaSyB6QqnyYGCjojK_oUUPGQcnE0A5NMgfcBE",
-    authDomain: "jee-group-fdea8.firebaseapp.com",
-    databaseURL: "https://jee-group-fdea8-default-rtdb.firebaseio.com",
-    projectId: "jee-group-fdea8",
-    storageBucket: "jee-group-fdea8.firebasestorage.app",
-    messagingSenderId: "1027906117440",
-    appId: "1:1027906117440:web:9b9aa3333b4cae9c74e4a5",
-    measurementId: "G-TDDJV8MLC2"
-};
+// Fetch configuration from your Vercel API endpoint
+const response = await fetch('/api/config');
+const firebaseConfig = await response.json();
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
