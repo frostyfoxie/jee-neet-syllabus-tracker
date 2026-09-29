@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>One-time migration: users → userData + leaderboard</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 32px auto; padding: 0 16px; }
+  button { padding: 8px 16px; margin-right: 8px; font-weight: 600; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; min-height: 200px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h2>One-time migration</h2>
+<p>Copies every record from the old <code>users/</code> node into the new <code>userData/</code> (private) and
+<code>leaderboard/</code> (public) nodes. <b>The old <code>users/</code> node is never modified or deleted.</b>
+Safe to run more than once (it only overwrites a record if the old one is newer).</p>
+<p><b>Run this while your Firebase rules are still in test mode</b> — it needs to read <code>users/</code>.
+Then publish the new <code>database.rules.json</code>.</p>
+<button id="dry">Dry run (no writes)</button>
+<button id="go">Run migration</button>
+<pre id="log"></pre>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+// Same config as js/app.js
+const app = initializeApp({
+  apiKey: "AIzaSyB6QqnyYGCjojK_oUUPGQcnE0A5NMgfcBE",
+  authDomain: "jee-group-fdea8.firebaseapp.com",
+  databaseURL: "https://jee-group-fdea8-default-rtdb.firebaseio.com",
+  projectId: "jee-group-fdea8",
+  storageBucket: "jee-group-fdea8.firebasestorage.app",
+  messagingSenderId: "1027906117440",
+  appId: "1:1027906117440:web:9b9aa3333b4cae9c74e4a5"
+});
+const db = getDatabase(app);
+
+// MUST stay identical to deriveUserKey() in js/app.js
+const KEY_PEPPER = 'jee-tracker-v2';
+const sanitizeName = (n) => String(n).replace(/[.#$/\[\]]/g, '_');
+async function deriveUserKey(username, passcode) {
+  const clean = sanitizeName(username);
+  const bytes = new TextEncoder().encode(`${KEY_PEPPER}|${clean}|${passcode}`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  let bin = ''; digest.forEach(b => bin += String.fromCharCode(b));
+  const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `${clean}_${b64.slice(0, 32)}`;
+}
+
+const STAT_FIELDS = ['totalXP','syllabusXP','pyqXP','completedSubtopics','focusCount']
+  .flatMap(f => [f, 'jee_' + f, 'neet_' + f]);
+const logEl = document.getElementById('log');
+const log = (m) => { logEl.textContent += m + '\n'; };
+
+async function run(dry) {
+  logEl.textContent = '';
+  log(dry ? 'DRY RUN - nothing will be written.' : 'Migrating...');
+  let legacy, existing;
+  try {
+    legacy = (await get(ref(db, 'users'))).val() || {};
+    existing = (await get(ref(db, 'userData'))).val() || {};
+  } catch (e) {
+    log('Could not read the database: ' + e.message);
+    log('If you already published the new rules, users/ is locked (expected). Migration must run BEFORE that.');
+    return;
+  }
+
+  let migrated = 0, skipped = 0, noPass = [];
+  const writes = {};
+
+  for (const [name, u] of Object.entries(legacy)) {
+    if (!u || typeof u !== 'object') { skipped++; continue; }
+    const username = u.username || name;
+    const pass = (u.passcode === undefined || u.passcode === null) ? '' : String(u.passcode).trim();
+    if (!pass) { noPass.push(name); continue; }
+
+    const key = await deriveUserKey(name, pass);
+    const legacyTime = Number(u.lastUpdated) || 0;
+    const current = existing[key];
+    if (current && (Number(current.lastUpdated) || 0) >= legacyTime) { skipped++; log(`skip   ${name} (already up to date)`); continue; }
+
+    const pub = {
+      username: String(username),
+      targetYear: String(u.targetYear || '2027'),
+      examType: u.examType === 'NEET' ? 'NEET' : 'JEE',
+      lastUpdated: legacyTime || Date.now()
+    };
+    for (const f of STAT_FIELDS) if (typeof u[f] === 'number' && u[f] >= 0) pub[f] = u[f];
+
+    const priv = { ...pub };
+    if (u.jee_userState) priv.jee_userState = u.jee_userState;
+    if (u.neet_userState) priv.neet_userState = u.neet_userState;
+
+    writes['userData/' + key] = priv;
+    writes['leaderboard/' + sanitizeName(name)] = pub;
+    migrated++;
+    log(`copy   ${name}`);
+  }
+
+  log(`\nTo copy: ${migrated} | skipped: ${skipped} | no passcode on record: ${noPass.length}`);
+  if (noPass.length) log('No passcode (NOT migrated, still safe in users/): ' + noPass.join(', '));
+
+  if (!dry && migrated) {
+    try { await update(ref(db), writes); log('\nDone. Now publish database.rules.json.'); }
+    catch (e) { log('\nWrite failed: ' + e.message + '\n(An entry may fail rules validation only after the new rules are live - run this before publishing them.)'); }
+  }
+}
+document.getElementById('dry').onclick = () => run(true);
+document.getElementById('go').onclick = () => run(false);
+</script>
+</body>
+</html>
