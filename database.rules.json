@@ -1,0 +1,153 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "userData": {
+      ".read": false,
+      ".write": false,
+      "$key": {
+        ".read": true,
+        ".write": "$key.matches(/^.{1,80}_[A-Za-z0-9_-]{32}$/)",
+        ".validate": "newData.hasChildren(['username', 'examType'])",
+        "username": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 60"
+        },
+        "targetYear": {
+          ".validate": "newData.isString() && newData.val().length <= 8"
+        },
+        "examType": {
+          ".validate": "newData.val() === 'JEE' || newData.val() === 'NEET'"
+        },
+        "lastUpdated": {
+          ".validate": "newData.isNumber()"
+        },
+        "jee_totalXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "jee_syllabusXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "jee_pyqXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "jee_completedSubtopics": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "jee_focusCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "neet_totalXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "neet_syllabusXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "neet_pyqXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "neet_completedSubtopics": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "neet_focusCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "totalXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "syllabusXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "pyqXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "completedSubtopics": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "focusCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "jee_userState": {
+          ".validate": true
+        },
+        "neet_userState": {
+          ".validate": true
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "leaderboard": {
+      ".read": true,
+      ".write": false,
+      "$name": {
+        ".write": "$name.length <= 80",
+        ".validate": "newData.hasChildren(['username', 'examType'])",
+        "username": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 60"
+        },
+        "targetYear": {
+          ".validate": "newData.isString() && newData.val().length <= 8"
+        },
+        "examType": {
+          ".validate": "newData.val() === 'JEE' || newData.val() === 'NEET'"
+        },
+        "lastUpdated": {
+          ".validate": "newData.isNumber()"
+        },
+        "jee_totalXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "jee_syllabusXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "jee_pyqXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "jee_completedSubtopics": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "jee_focusCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "neet_totalXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "neet_syllabusXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "neet_pyqXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "neet_completedSubtopics": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "neet_focusCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "totalXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "syllabusXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "pyqXP": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "completedSubtopics": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "focusCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10000000"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "users": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}
