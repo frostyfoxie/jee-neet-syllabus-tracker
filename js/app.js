@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getDatabase, ref, set, get, remove, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+import { getDatabase, ref, get, update, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 import { SYLLABUS } from './data/syllabus.js';
 
 
@@ -17,6 +17,32 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
+
+// ---------------------------------------------------------------------------------------------
+// Data layout (see database.rules.json)
+//   leaderboard/<username>   PUBLIC  - only display stats (XP, rank inputs). Nothing private.
+//   userData/<username>_<h>  PRIVATE - full syllabus state. <h> is derived from username+password,
+//                                      so only someone who knows both can locate the record. The
+//                                      parent node cannot be listed, so nobody can browse it.
+//   users/<username>         LEGACY  - old records (with plaintext passcode). Locked by the rules,
+//                                      kept untouched as a backup after running the migration.
+// ---------------------------------------------------------------------------------------------
+const KEY_PEPPER = 'jee-tracker-v2';
+const sanitizeName = (n) => String(n).replace(/[.#$/\[\]]/g, '_');
+
+async function deriveUserKey(username, passcode) {
+    if (!window.crypto || !window.crypto.subtle) throw new Error('Secure context (https) required');
+    const clean = sanitizeName(username);
+    const bytes = new TextEncoder().encode(`${KEY_PEPPER}|${clean}|${passcode}`);
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    let bin = '';
+    digest.forEach(b => bin += String.fromCharCode(b));
+    const b64url = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return `${clean}_${b64url.slice(0, 32)}`;
+}
+
+let userKey = null;               // private record key for the logged-in user
+let unsubscribeUserData = null;   // active realtime listener for that record
 
 const PYQ_YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
@@ -68,7 +94,14 @@ window.addEventListener('DOMContentLoaded', async () => {
     listenRealtimeLeaderboard();
 
     if (userProfile.isLoggedIn && userProfile.username && userProfile.username !== 'Student') {
-        listenRealtimeUserData();
+        try {
+            userKey = await deriveUserKey(userProfile.username, userProfile.passcode);
+            listenRealtimeUserData();
+        } catch (err) {
+            console.error('Key derivation failed:', err);
+            renderDynamicTabHeader();
+            renderActiveTab();
+        }
     } else {
         renderDynamicTabHeader();
         renderActiveTab();
@@ -96,14 +129,14 @@ function getActiveState() {
 let syncDebounceTimer = null;
 let syncInFlight = false;
 
-// Real-time listener for User Data strictly from Firebase RLDB
+// Real-time listener for the logged-in user's private record
 function listenRealtimeUserData() {
-    if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student') return;
-    
-    const sanitizedUsername = userProfile.username.replace(/[.#$/\[\]]/g, '_');
-    const userRef = ref(db, 'users/' + sanitizedUsername);
+    if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student' || !userKey) return;
 
-    onValue(userRef, (snapshot) => {
+    if (unsubscribeUserData) { unsubscribeUserData(); unsubscribeUserData = null; }
+    const userRef = ref(db, 'userData/' + userKey);
+
+    unsubscribeUserData = onValue(userRef, (snapshot) => {
         // Skip processing while we still have a local write queued or in-flight. Otherwise,
         // rapid clicks each schedule a write, and their echoes/completions can arrive out of
         // order -- an older snapshot landing after a newer one would overwrite the latest
@@ -122,25 +155,17 @@ function listenRealtimeUserData() {
         updateExamThemeUI();
         renderDynamicTabHeader();
         renderActiveTab();
-    });
+    }, (err) => console.error('User data listener error:', err));
 }
 
-// Performs the actual write to Firebase RLDB. Split out from syncUserToFirebase so it can be
-// invoked either by the debounce timer or flushed immediately on tab close/refresh.
-function performFirebaseWrite() {
-    if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student') return;
-
-    syncDebounceTimer = null;
-    syncInFlight = true;
-
+// Builds the private record and the public leaderboard entry from current in-memory state.
+function buildUserPayloads() {
     const jeeStats = calculateUserXP(jeeUserState, 'JEE');
     const neetStats = calculateUserXP(neetUserState, 'NEET');
-    const sanitizedUsername = userProfile.username.replace(/[.#$/\[\]]/g, '_');
-    const userRef = ref(db, 'users/' + sanitizedUsername);
+    const now = Date.now();
 
-    set(userRef, {
+    const publicStats = {
         username: userProfile.username,
-        passcode: userProfile.passcode,
         targetYear: userProfile.targetYear,
         examType: userProfile.examType,
 
@@ -149,16 +174,36 @@ function performFirebaseWrite() {
         jee_pyqXP: jeeStats.pyqXP,
         jee_completedSubtopics: jeeStats.completedSubtopics,
         jee_focusCount: jeeStats.focusCount,
-        jee_userState: jeeUserState,
 
         neet_totalXP: neetStats.totalXP,
         neet_syllabusXP: neetStats.syllabusXP,
         neet_pyqXP: neetStats.pyqXP,
         neet_completedSubtopics: neetStats.completedSubtopics,
         neet_focusCount: neetStats.focusCount,
-        neet_userState: neetUserState,
 
-        lastUpdated: Date.now()
+        lastUpdated: now
+    };
+
+    return {
+        publicStats,
+        privateRecord: { ...publicStats, jee_userState: jeeUserState, neet_userState: neetUserState }
+    };
+}
+
+// Performs the actual write to Firebase RLDB. Split out from syncUserToFirebase so it can be
+// invoked either by the debounce timer or flushed immediately on tab close/refresh.
+function performFirebaseWrite() {
+    if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student' || !userKey) return;
+
+    syncDebounceTimer = null;
+    syncInFlight = true;
+
+    const { publicStats, privateRecord } = buildUserPayloads();
+
+    // One atomic multi-path write: private record + public leaderboard entry.
+    update(ref(db), {
+        ['userData/' + userKey]: privateRecord,
+        ['leaderboard/' + sanitizeName(userProfile.username)]: publicStats
     }).then(() => {
         const syncStatusEl = document.getElementById('syncStatus');
         if (syncStatusEl) syncStatusEl.textContent = "Synced";
@@ -1175,25 +1220,34 @@ window.handleAccountSync = async function(e) {
         showToast('Username min 3 chars, password min 4 chars', 'fa-triangle-exclamation', 'rose');
         return;
     }
-
-    const sanitizedUsername = un.replace(/[.#$/\[\]]/g, '_');
-    const userRef = ref(db, 'users/' + sanitizedUsername);
+    if (un.length > 60) {
+        showToast('Username max 60 chars', 'fa-triangle-exclamation', 'rose');
+        return;
+    }
 
     try {
-        const snapshot = await get(userRef);
+        const key = await deriveUserKey(un, pw);
+        const snapshot = await get(ref(db, 'userData/' + key));
+        const emptyState = () => ({ statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} });
+
         if (snapshot.exists()) {
+            // Correct username + password: the record exists at the derived location.
             const existingData = snapshot.val();
-            if (existingData.passcode && existingData.passcode !== pw) {
-                showToast('Incorrect password!', 'fa-lock', 'rose');
+            jeeUserState = existingData.jee_userState || emptyState();
+            neetUserState = existingData.neet_userState || emptyState();
+        } else {
+            // No record for this username+password. If the username is already on the public
+            // leaderboard it belongs to someone else (or the password is wrong).
+            const taken = await get(ref(db, 'leaderboard/' + sanitizeName(un)));
+            if (taken.exists()) {
+                showToast('Incorrect password (or username already taken)', 'fa-lock', 'rose');
                 return;
             }
-            jeeUserState = existingData.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-            neetUserState = existingData.neet_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-        } else {
-            jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-            neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+            jeeUserState = emptyState();
+            neetUserState = emptyState();
         }
 
+        userKey = key;
         userProfile.username = un;
         userProfile.passcode = pw;
         userProfile.targetYear = yr;
@@ -1209,10 +1263,9 @@ window.handleAccountSync = async function(e) {
         updateProfileUI();
         updateExamThemeUI();
         syncUserToFirebase();
-        
+
         listenRealtimeUserData();
-        listenRealtimeLeaderboard();
-        
+
         renderDynamicTabHeader();
         renderActiveTab();
         closeSyncModal();
@@ -1223,6 +1276,41 @@ window.handleAccountSync = async function(e) {
     }
 };
 
+// Moves the private record (and optionally the public entry) to new locations in one atomic write.
+async function relocateAccount({ newUsername, newPasscode }) {
+    if (syncDebounceTimer) { clearTimeout(syncDebounceTimer); syncDebounceTimer = null; }
+
+    const oldKey = userKey;
+    const oldName = sanitizeName(userProfile.username);
+    const newKey = await deriveUserKey(newUsername, newPasscode);
+    const newName = sanitizeName(newUsername);
+
+    const previous = { username: userProfile.username, passcode: userProfile.passcode };
+    userProfile.username = newUsername;
+    userProfile.passcode = newPasscode;
+    const { publicStats, privateRecord } = buildUserPayloads();
+
+    const writes = {
+        ['userData/' + newKey]: privateRecord,
+        ['leaderboard/' + newName]: publicStats
+    };
+    if (oldKey !== newKey) writes['userData/' + oldKey] = null;
+    if (oldName !== newName) writes['leaderboard/' + oldName] = null;
+
+    try {
+        await update(ref(db), writes);
+    } catch (err) {
+        userProfile.username = previous.username;
+        userProfile.passcode = previous.passcode;
+        throw err;
+    }
+
+    userKey = newKey;
+    localStorage.setItem('jee_username', userProfile.username);
+    localStorage.setItem('jee_passcode', userProfile.passcode);
+    listenRealtimeUserData();
+}
+
 window.handleUpdatePassword = async function(e) {
     e.preventDefault();
     const newPw = document.getElementById('newPasswordInput').value.trim();
@@ -1231,43 +1319,36 @@ window.handleUpdatePassword = async function(e) {
         return;
     }
 
-    userProfile.passcode = newPw;
-    localStorage.setItem('jee_passcode', newPw);
-    syncUserToFirebase();
-    showToast('Password updated successfully!', 'fa-key', 'emerald');
-    document.getElementById('newPasswordInput').value = '';
+    try {
+        await relocateAccount({ newUsername: userProfile.username, newPasscode: newPw });
+        showToast('Password updated successfully!', 'fa-key', 'emerald');
+        document.getElementById('newPasswordInput').value = '';
+    } catch (err) {
+        console.error("Password update error:", err);
+        showToast('Password update failed. Try again.', 'fa-triangle-exclamation', 'rose');
+    }
 };
 
 window.handleRenameUsername = async function(e) {
     e.preventDefault();
     const newUn = document.getElementById('newUsernameInput').value.trim();
-    if (newUn.length < 3) {
-        showToast('Username min 3 chars', 'fa-triangle-exclamation', 'rose');
+    if (newUn.length < 3 || newUn.length > 60) {
+        showToast('Username must be 3-60 chars', 'fa-triangle-exclamation', 'rose');
         return;
     }
 
-    const oldSanitized = userProfile.username.replace(/[.#$/\[\]]/g, '_');
-    const newSanitized = newUn.replace(/[.#$/\[\]]/g, '_');
-
+    const oldSanitized = sanitizeName(userProfile.username);
+    const newSanitized = sanitizeName(newUn);
     if (oldSanitized === newSanitized) return;
 
     try {
-        const newRef = ref(db, `users/${newSanitized}`);
-        const snapshot = await get(newRef);
+        const snapshot = await get(ref(db, `leaderboard/${newSanitized}`));
         if (snapshot.exists()) {
             showToast('Username already taken!', 'fa-triangle-exclamation', 'rose');
             return;
         }
 
-        const oldRef = ref(db, `users/${oldSanitized}`);
-        const oldData = (await get(oldRef)).val() || {};
-        oldData.username = newUn;
-
-        await set(newRef, oldData);
-        await remove(oldRef);
-
-        userProfile.username = newUn;
-        localStorage.setItem('jee_username', newUn);
+        await relocateAccount({ newUsername: newUn, newPasscode: userProfile.passcode });
 
         updateProfileUI();
         showToast(`Username changed to ${newUn}`, 'fa-id-card', 'emerald');
@@ -1282,11 +1363,12 @@ window.handleRenameUsername = async function(e) {
 window.handleDeleteAccount = async function() {
     if (!confirm("Are you SURE you want to delete your entire account permanently? This cannot be undone!")) return;
 
-    const sanitizedUsername = userProfile.username.replace(/[.#$/\[\]]/g, '_');
-    const userRef = ref(db, 'users/' + sanitizedUsername);
-
     try {
-        await remove(userRef);
+        if (syncDebounceTimer) { clearTimeout(syncDebounceTimer); syncDebounceTimer = null; }
+        await update(ref(db), {
+            ['userData/' + userKey]: null,
+            ['leaderboard/' + sanitizeName(userProfile.username)]: null
+        });
         handleLogout();
         showToast('Account deleted permanently.', 'fa-trash', 'rose');
     } catch (err) {
@@ -1296,6 +1378,8 @@ window.handleDeleteAccount = async function() {
 };
 
 window.handleLogout = function() {
+    if (unsubscribeUserData) { unsubscribeUserData(); unsubscribeUserData = null; }
+    userKey = null;
     localStorage.removeItem('jee_username');
     localStorage.removeItem('jee_passcode');
     localStorage.removeItem('jee_isLoggedIn');
@@ -1326,14 +1410,14 @@ function updateProfileUI() {
 
 // Strictly Isolated Leaderboards
 function listenRealtimeLeaderboard() {
-    const usersRef = ref(db, 'users');
+    const usersRef = ref(db, 'leaderboard');
     onValue(usersRef, (snapshot) => {
         renderLeaderboardFromData(snapshot.exists() ? snapshot.val() : null);
     });
 }
 
 function renderLeaderboard() {
-    get(ref(db, 'users')).then((snapshot) => {
+    get(ref(db, 'leaderboard')).then((snapshot) => {
         renderLeaderboardFromData(snapshot.exists() ? snapshot.val() : null);
     }).catch(() => renderLeaderboardFromData(null));
 }
