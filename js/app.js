@@ -14,7 +14,7 @@ if (!ALLOWED_DOMAINS.includes(window.location.hostname)) {
       <div>
         <h1 style="font-size:2rem;margin-bottom:1rem;color:#f43f5e;">⚠️ Unauthorized Copy</h1>
         <p>This tracker is an unauthorized mirror. Access the real version at:</p>
-        <a href="https://dekisugi.vercel.app" style="color:#38bdf8;font-weight:bold;">your-actual-site.web.app</a>
+        <a href="https://dekisugi.vercel.app" style="color:#38bdf8;font-weight:bold;">dekisugi.vercel.app</a>
       </div>
     </div>
   `;
