@@ -467,15 +467,15 @@ html.dark .fluid-node {
 
                     <!-- Quick Summary Counters -->
                     <div class="flex items-center gap-3 shrink-0">
-                        <div class="text-center px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-xs">
+                        <div class="text-center min-w-[5.75rem] px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-xs">
                             <span class="block text-2xl font-black text-emerald-600" id="stat-mastered-count">0</span>
                             <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Mastered</span>
                         </div>
-                        <div class="text-center px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-xs">
+                        <div class="text-center min-w-[5.75rem] px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-xs">
                             <span class="block text-2xl font-black text-amber-600" id="stat-developing-count">0</span>
                             <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Developing</span>
                         </div>
-                        <div class="text-center px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-xs">
+                        <div class="text-center min-w-[5.75rem] px-5 py-3.5 bg-white/90 dark:bg-slate-800/90 rounded-2xl border border-slate-200/80 dark:border-slate-700 shadow-xs">
                             <span class="block text-2xl font-black text-rose-600" id="stat-focus-count">0</span>
                             <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Focus</span>
                         </div>
@@ -607,7 +607,7 @@ html.dark .fluid-node {
                 <!-- STICKY "YOU" USER BANNER -->
                 <div id="stickyUserRankCard" class="bg-gradient-to-r from-amber-500/15 via-brand-500/10 to-amber-500/15 border-2 border-amber-500/50 rounded-2xl p-4 shadow-sm flex items-center justify-between flex-wrap gap-4">
                     <div class="flex items-center gap-3.5">
-                        <span class="text-lg font-black text-amber-600 dark:text-amber-400" id="stickyUserRank">#--</span>
+                        <span class="text-lg font-black text-amber-600 dark:text-amber-400 min-w-[3rem] tabular-nums" id="stickyUserRank">#--</span>
                         <div>
                             <span class="text-xs font-black text-slate-900 dark:text-white flex items-center gap-2" id="stickyUsername">
                                 Guest Aspirant <span class="bg-amber-500 text-slate-900 text-[9px] px-2 py-0.5 rounded font-black">YOU</span>
@@ -621,9 +621,9 @@ html.dark .fluid-node {
                         </div>
                     </div>
                     <div class="flex items-center gap-6 text-xs font-bold">
-                        <div><span class="text-slate-400 block text-[10px]">Mastered</span> <span class="text-emerald-600" id="stickyUserMastered">0 Topics</span></div>
-                        <div><span class="text-slate-400 block text-[10px]">Weak Zone</span> <span class="text-rose-600" id="stickyUserFocus">0 Topics</span></div>
-                        <div><span class="text-slate-400 block text-[10px]">Total XP</span> <span class="text-amber-600 font-black text-sm" id="stickyUserXp">0 XP</span></div>
+                        <div class="min-w-[4.5rem]"><span class="text-slate-400 block text-[10px]">Mastered</span> <span class="text-emerald-600" id="stickyUserMastered">0 Topics</span></div>
+                        <div class="min-w-[4.5rem]"><span class="text-slate-400 block text-[10px]">Weak Zone</span> <span class="text-rose-600" id="stickyUserFocus">0 Topics</span></div>
+                        <div class="min-w-[4.5rem]"><span class="text-slate-400 block text-[10px]">Total XP</span> <span class="text-amber-600 font-black text-sm" id="stickyUserXp">0 XP</span></div>
                     </div>
                 </div>
 
@@ -697,7 +697,7 @@ html.dark .fluid-node {
             <div class="metallic-panel rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
                 <div class="flex items-center gap-3">
                     <h2 id="subjectViewTitle" class="text-base sm:text-lg font-black text-slate-900 dark:text-white flex items-center gap-2.5"></h2>
-                    <span id="subjectProgressBadge" class="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 px-3.5 py-1.5 rounded-full text-xs font-bold">0% Done</span>
+                    <span id="subjectProgressBadge" class="min-w-[5.75rem] text-center tabular-nums bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 px-3.5 py-1.5 rounded-full text-xs font-bold">0% Done</span>
                 </div>
 
                 <div class="flex items-center flex-wrap gap-2.5 text-xs">
@@ -785,17 +785,17 @@ html.dark .fluid-node {
             <!-- JEE Dual Mode Tabs (Auto-Hidden in NEET Mode) -->
             <div id="pyqJeeTabGroup" class="flex rounded-2xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 text-xs">
                 <button id="pyqTabMains" onclick="switchPyqExamType('mains')" class="flex-1 py-2.5 font-bold rounded-xl transition bg-white dark:bg-slate-700 text-brand-600 shadow-xs flex items-center justify-center gap-1.5">
-                    JEE Mains <span id="pyqMainsBadge" class="bg-brand-100 dark:bg-blue-900 text-[10px] px-2 py-0.5 rounded-full font-black">0</span>
+                    JEE Mains <span id="pyqMainsBadge" class="min-w-[1.75rem] text-center bg-brand-100 dark:bg-blue-900 text-[10px] px-2 py-0.5 rounded-full font-black">0</span>
                 </button>
                 <button id="pyqTabAdv" onclick="switchPyqExamType('adv')" class="flex-1 py-2.5 font-bold rounded-xl transition text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1.5">
-                    JEE Advanced <span id="pyqAdvBadge" class="bg-amber-100 dark:bg-amber-900 text-[10px] px-2 py-0.5 rounded-full font-black">0</span>
+                    JEE Advanced <span id="pyqAdvBadge" class="min-w-[1.75rem] text-center bg-amber-100 dark:bg-amber-900 text-[10px] px-2 py-0.5 rounded-full font-black">0</span>
                 </button>
             </div>
 
             <!-- NEET Single Mode Header (Auto-Hidden in JEE Mode) -->
             <div id="pyqNeetHeaderGroup" class="hidden bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 text-xs flex justify-between items-center">
                 <span class="font-extrabold text-emerald-800 dark:text-emerald-300"><i class="fa-solid fa-notes-medical"></i> NEET UG PYQs</span>
-                <span id="pyqNeetBadge" class="bg-emerald-200 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200 font-black px-2.5 py-0.5 rounded-full text-[10px]">0 Solved</span>
+                <span id="pyqNeetBadge" class="min-w-[4rem] text-center bg-emerald-200 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200 font-black px-2.5 py-0.5 rounded-full text-[10px]">0 Solved</span>
             </div>
 
             <div>
