@@ -295,6 +295,52 @@ html.dark .fluid-node {
 
         html.dark #pyqModal > div,
         html.dark #chapterNoteModal > div { background-color: #111827 !important; border-color: #1f293d !important; color: #f8fafc !important; }
+
+        /* ================================================================
+           PHONE-ONLY TABLE OPTIMISATION (max-width: 767px)
+           Desktop / tablet (>= 768px) is completely untouched.
+           Tables scroll sideways INSIDE their own container; the page doesn't.
+           ================================================================ */
+        /* Leaderboard box used overflow-hidden, which clipped sideways overflow at ANY narrow width
+           (small phones, landscape, "desktop site" mode). Allow sideways scroll only when needed. */
+        .table-scroll-x { overflow-x: auto !important; }
+
+        @media (max-width: 767px) {
+            /* page itself must never scroll sideways (clip keeps header sticky) */
+            body { overflow-x: clip; }
+            main, main > section { min-width: 0; max-width: 100%; }
+
+            /* every table wrapper scrolls horizontally on its own */
+            .table-scroll-x {
+                overflow-x: auto !important;
+                max-width: 100%;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior-x: contain;
+                touch-action: pan-x pan-y;
+            }
+            .table-scroll-x::-webkit-scrollbar { height: 6px; width: 6px; }
+            .table-scroll-x::-webkit-scrollbar-track { background: transparent; }
+            .table-scroll-x::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+
+            /* tables keep a natural width so columns don't get crushed */
+            .tbl-dashboard   { min-width: 680px; }
+            .tbl-leaderboard { min-width: 780px; }
+            .tbl-chapters    { min-width: 1020px; }
+            .tbl-subtopics   { min-width: 700px; }
+
+            .tbl-dashboard th, .tbl-dashboard td,
+            .tbl-leaderboard th, .tbl-leaderboard td,
+            .tbl-chapters th, .tbl-chapters td { white-space: nowrap; }
+
+            /* chapter header bars: stay on one line and widen to fit the full chapter name */
+            .tbl-subtopics td[colspan] { white-space: nowrap; }
+            .tbl-subtopics td[colspan] > .flex { flex-wrap: nowrap; column-gap: 1.5rem; }
+            .tbl-subtopics td[colspan] h3 { white-space: nowrap; }
+
+            /* subtopic status dots / revision buttons never wrap or squash */
+            .tbl-subtopics .fluid-track,
+            .tbl-subtopics button { flex-shrink: 0; }
+        }
     </style>
 </head>
 <body class="bg-slate-50/60 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
@@ -367,38 +413,6 @@ html.dark .fluid-node {
                             <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800">
                                 <i class="fa-solid fa-bullseye text-blue-600" id="bannerExamIcon"></i> <span id="bannerYearTag">Target JEE 2027</span>
                             </span>
-
-                            <script>
-                                // Apply the saved exam stream instantly, before app.js (which
-                                // waits on a network fetch of the Firebase SDK) has loaded.
-                                // This prevents a brief "JEE" flash for NEET users on refresh.
-                                (function () {
-                                    try {
-                                        var isNeet = localStorage.getItem('jee_examType') === 'NEET';
-                                        if (!isNeet) return;
-
-                                        var year = localStorage.getItem('jee_targetYear') || '2027';
-
-                                        var badge = document.getElementById('appLogoBadge');
-                                        if (badge) badge.className = "w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-amber-500 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-emerald-500/20";
-
-                                        var title = document.getElementById('appTitleText');
-                                        if (title) title.textContent = "NEET Tracker";
-
-                                        var pill = document.getElementById('activeExamPill');
-                                        if (pill) {
-                                            pill.textContent = "NEET MODE";
-                                            pill.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 uppercase tracking-wider";
-                                        }
-
-                                        var icon = document.getElementById('bannerExamIcon');
-                                        if (icon) icon.className = "fa-solid fa-notes-medical text-emerald-600";
-
-                                        var bannerTag = document.getElementById('bannerYearTag');
-                                        if (bannerTag) bannerTag.textContent = "Target NEET " + year;
-                                    } catch (e) { /* localStorage unavailable - fall back to app.js */ }
-                                })();
-                            </script>
                             
                             <!-- Metallic Rank Badge Tag -->
                             <span id="dashboardRankBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-slate-500/10 text-slate-500 border border-slate-500/30">
@@ -516,8 +530,8 @@ html.dark .fluid-node {
                         <i class="fa-solid fa-shapes text-brand-600" id="spectrumIcon"></i> Subject Spectrum Summary
                     </h2>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200">
+                <div class="overflow-x-auto table-scroll-x">
+                    <table class="tbl-dashboard w-full text-left text-xs text-slate-700 dark:text-slate-200">
                         <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase font-bold border-b border-slate-200/80 dark:border-slate-800">
                             <tr>
                                 <th class="px-6 py-4">Subject</th>
@@ -584,8 +598,8 @@ html.dark .fluid-node {
                 </div>
 
                 <!-- Leaderboard Table Container -->
-                <div class="bg-slate-50/50 dark:bg-slate-800/40 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 max-h-[520px] overflow-y-auto custom-scrollbar">
-                    <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200">
+                <div class="bg-slate-50/50 dark:bg-slate-800/40 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 max-h-[520px] overflow-y-auto custom-scrollbar table-scroll-x">
+                    <table class="tbl-leaderboard w-full text-left text-xs text-slate-700 dark:text-slate-200">
                         <thead class="bg-slate-100/90 dark:bg-slate-800 uppercase font-bold border-b border-slate-200/80 dark:border-slate-700 sticky top-0 z-20 backdrop-blur-md">
                             <tr>
                                 <th class="px-5 py-3.5 text-center w-20">Rank</th>
@@ -626,8 +640,8 @@ html.dark .fluid-node {
             </div>
 
             <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs text-slate-700 dark:text-slate-200">
+                <div class="overflow-x-auto table-scroll-x">
+                    <table class="tbl-chapters w-full text-left text-xs text-slate-700 dark:text-slate-200">
                         <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase font-bold border-b border-slate-200/80 dark:border-slate-800">
                             <tr>
                                 <th class="px-5 py-4">Subject</th>
@@ -676,8 +690,8 @@ html.dark .fluid-node {
             </div>
 
             <div class="metallic-panel rounded-3xl overflow-hidden shadow-sm">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm text-slate-700 dark:text-slate-200">
+                <div class="overflow-x-auto table-scroll-x">
+                    <table class="tbl-subtopics w-full text-left text-sm text-slate-700 dark:text-slate-200">
                         <thead class="bg-slate-100/70 dark:bg-slate-800/70 uppercase text-xs font-bold border-b border-slate-200/80 dark:border-slate-800">
                             <tr>
                                 <th class="px-6 py-4 min-w-[300px]">Subtopic / Concept</th>
