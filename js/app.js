@@ -1543,7 +1543,7 @@ function renderLeaderboardFromData(data) {
     const myLvl = getStudentLevel(myStats.totalXP);
     if (document.getElementById('stickyUserRank')) document.getElementById('stickyUserRank').textContent = myRank;
     if (document.getElementById('stickyUsername')) document.getElementById('stickyUsername').innerHTML = `${userProfile.username} <span class="bg-amber-500 text-slate-900 text-[9px] px-2 py-0.5 rounded font-black">YOU</span>`;
-    if (document.getElementById('stickyUserExamYear')) document.getElementById('stickyUserExamYear').textContent = `${userProfile.examType} Target ${userProfile.targetYear}`;
+    if (document.getElementById('stickyUserExamYear')) document.getElementById('stickyUserExamYear').textContent = `${userProfile.examType} ${userProfile.targetYear}`;
     
     if (document.getElementById('stickyUserRankTag')) {
         const tagEl = document.getElementById('stickyUserRankTag');
