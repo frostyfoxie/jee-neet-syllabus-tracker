@@ -1427,11 +1427,11 @@ window.handleLogout = function() {
 
 function updateProfileUI() {
     if (userProfile.isLoggedIn && userProfile.username) {
-        if (document.getElementById('userProfileDisplay')) document.getElementById('userProfileDisplay').textContent = `Account: ${userProfile.username}`;
-        if (document.getElementById('currentAccountTag')) document.getElementById('currentAccountTag').textContent = `Profile: ${userProfile.username} (${userProfile.examType})`;
+        if (document.getElementById('userProfileDisplay')) document.getElementById('userProfileDisplay').textContent = `${userProfile.username}`;
+        if (document.getElementById('currentAccountTag')) document.getElementById('currentAccountTag').textContent = `${userProfile.username} (${userProfile.examType})`;
     } else {
-        if (document.getElementById('userProfileDisplay')) document.getElementById('userProfileDisplay').textContent = `Account: Guest`;
-        if (document.getElementById('currentAccountTag')) document.getElementById('currentAccountTag').textContent = `Profile: Guest`;
+        if (document.getElementById('userProfileDisplay')) document.getElementById('userProfileDisplay').textContent = `Guest`;
+        if (document.getElementById('currentAccountTag')) document.getElementById('currentAccountTag').textContent = `Guest`;
     }
 }
 
