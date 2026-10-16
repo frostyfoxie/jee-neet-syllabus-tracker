@@ -295,7 +295,6 @@ html.dark .fluid-node {
 
         html.dark #pyqModal > div,
         html.dark #chapterNoteModal > div { background-color: #111827 !important; border-color: #1f293d !important; color: #f8fafc !important; }
-
         /* ================================================================
            PHONE-ONLY TABLE OPTIMISATION (max-width: 767px)
            Desktop / tablet (>= 768px) is completely untouched.
@@ -413,6 +412,38 @@ html.dark .fluid-node {
                             <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-bold border border-blue-200 dark:border-blue-800">
                                 <i class="fa-solid fa-bullseye text-blue-600" id="bannerExamIcon"></i> <span id="bannerYearTag">Target JEE 2027</span>
                             </span>
+
+                            <script>
+                                // Apply the saved exam stream instantly, before app.js (which
+                                // waits on a network fetch of the Firebase SDK) has loaded.
+                                // This prevents a brief "JEE" flash for NEET users on refresh.
+                                (function () {
+                                    try {
+                                        var isNeet = localStorage.getItem('jee_examType') === 'NEET';
+                                        if (!isNeet) return;
+
+                                        var year = localStorage.getItem('jee_targetYear') || '2027';
+
+                                        var badge = document.getElementById('appLogoBadge');
+                                        if (badge) badge.className = "w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-amber-500 flex items-center justify-center text-white font-black text-lg shadow-lg shadow-emerald-500/20";
+
+                                        var title = document.getElementById('appTitleText');
+                                        if (title) title.textContent = "NEET Tracker";
+
+                                        var pill = document.getElementById('activeExamPill');
+                                        if (pill) {
+                                            pill.textContent = "NEET MODE";
+                                            pill.className = "text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 uppercase tracking-wider";
+                                        }
+
+                                        var icon = document.getElementById('bannerExamIcon');
+                                        if (icon) icon.className = "fa-solid fa-notes-medical text-emerald-600";
+
+                                        var bannerTag = document.getElementById('bannerYearTag');
+                                        if (bannerTag) bannerTag.textContent = "Target NEET " + year;
+                                    } catch (e) { /* localStorage unavailable - fall back to app.js */ }
+                                })();
+                            </script>
                             
                             <!-- Metallic Rank Badge Tag -->
                             <span id="dashboardRankBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-slate-500/10 text-slate-500 border border-slate-500/30">
