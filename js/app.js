@@ -686,7 +686,7 @@ function renderDashboard() {
                         <span class="w-10 h-10 rounded-2xl bg-gradient-to-tr ${meta.bg} text-white flex items-center justify-center font-bold text-sm shadow-xs">
                             <i class="fa-solid ${meta.icon}"></i>
                         </span>
-                        <span class="text-xs font-black bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-xl">${sCompPct}%</span>
+                        <span class="min-w-[3rem] text-center tabular-nums text-xs font-black bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-xl">${sCompPct}%</span>
                     </div>
                     <h4 class="text-sm font-extrabold text-slate-900 dark:text-white line-clamp-1">${sub}</h4>
                     <p class="text-xs text-slate-500 mt-1 font-medium">${sCompleted}/${sTotal} Topics Done</p>
@@ -928,15 +928,15 @@ window.renderSubjectSubtopics = function() {
                             </h3>
                         </div>
                         <div class="flex items-center gap-3">
-                            <button onclick="openChapterNoteModal('${encodeURIComponent(chap.name)}')" class="px-3 py-1.5 rounded-2xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-extrabold text-xs shadow-xs hover:border-amber-400 transition flex items-center gap-1.5">
+                            <button onclick="openChapterNoteModal('${encodeURIComponent(chap.name)}')" class="min-w-[7rem] justify-center px-3 py-1.5 rounded-2xl bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-extrabold text-xs shadow-xs hover:border-amber-400 transition flex items-center gap-1.5">
                                 <i class="fa-solid ${hasNote ? 'fa-bookmark text-amber-500' : 'fa-pen-to-square text-slate-400'}"></i>
                                 <span>${hasNote ? 'Note Saved' : 'Add Note'}</span>
                             </button>
 
-                            <button onclick="openPyqModal('${encodeURIComponent(currentSubjectView)}', '${encodeURIComponent(chap.name)}')" class="px-3.5 py-1.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold text-xs shadow-xs transition">
+                            <button onclick="openPyqModal('${encodeURIComponent(currentSubjectView)}', '${encodeURIComponent(chap.name)}')" class="min-w-[8.75rem] text-center px-3.5 py-1.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-900 font-extrabold text-xs shadow-xs transition">
                                 ${pyqBadgeText}
                             </button>
-                            <span class="text-xs font-black text-slate-700 dark:text-slate-300">${chapCompPct}%</span>
+                            <span class="inline-block min-w-[2.75rem] text-right tabular-nums text-xs font-black text-slate-700 dark:text-slate-300">${chapCompPct}%</span>
                         </div>
                     </div>
                 </td>
