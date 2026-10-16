@@ -897,7 +897,9 @@ window.renderSubjectSubtopics = function() {
         });
 
         const chapCompPct = chapTotal > 0 ? Math.round((chapMastered / chapTotal) * 100) : 0;
-        const isCollapsed = collapsedChapters[chap.name] || false;
+        // Chapters are collapsed by default; a chapter is open only if explicitly set to false.
+        // While searching/filtering, matching chapters are shown open so results aren't hidden.
+        const isCollapsed = (filterStatus !== 'ALL' || subSearch) ? false : (collapsedChapters[chap.name] !== false);
         const pyqData = (activeState.pyq && activeState.pyq[chap.name]) || { mains: [], adv: [], neet: [] };
         
         let pyqBadgeText = '';
@@ -1025,11 +1027,17 @@ window.updateSubtopicStatus = function(selectEl, safeKey) {
 
 window.toggleChapterCollapse = function(safeChapName) {
     const chapName = decodeURIComponent(safeChapName);
-    collapsedChapters[chapName] = !collapsedChapters[chapName];
+    collapsedChapters[chapName] = (collapsedChapters[chapName] === false); // open -> collapsed, collapsed -> open
     renderSubjectSubtopics();
 };
 
-window.expandAllChapters = function() { collapsedChapters = {}; renderSubjectSubtopics(); };
+window.expandAllChapters = function() {
+    const activeSyllabus = getActiveSyllabus();
+    if (activeSyllabus && activeSyllabus[currentSubjectView]) {
+        activeSyllabus[currentSubjectView].forEach(c => { collapsedChapters[c.name] = false; });
+    }
+    renderSubjectSubtopics();
+};
 window.collapseAllChapters = function() {
     const activeSyllabus = getActiveSyllabus();
     if (activeSyllabus && activeSyllabus[currentSubjectView]) {
@@ -1192,6 +1200,7 @@ window.savePyqModal = function() {
     
     closePyqModal();
     syncUserToFirebase();
+    renderActiveTab(); // refresh the PYQ pill (and PYQ % / leaderboard XP) immediately
     showToast(`PYQ saved for ${currentPyqChapter}`, 'fa-fire', 'amber');
 };
 
