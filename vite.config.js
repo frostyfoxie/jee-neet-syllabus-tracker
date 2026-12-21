@@ -1,19 +1,7 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  resolve: {
-    alias: [
-      {
-        find: 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js',
-        replacement: 'firebase/app'
-      },
-      {
-        find: 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js',
-        replacement: 'firebase/database'
-      }
-    ]
-  },
-  build: {
+build: {
     sourcemap: false, // Ensures nobody can view your original source files in DevTools
     minify: 'terser',
     terserOptions: {
