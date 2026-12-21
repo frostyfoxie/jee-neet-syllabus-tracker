@@ -300,8 +300,7 @@ html.dark .fluid-node {
            Desktop / tablet (>= 768px) is completely untouched.
            Tables scroll sideways INSIDE their own container; the page doesn't.
            ================================================================ */
-        /* Leaderboard box used overflow-hidden, which clipped sideways overflow at ANY narrow width
-           (small phones, landscape, "desktop site" mode). Allow sideways scroll only when needed. */
+        /* Allow sideways scrolling inside table containers only when needed. */
         .table-scroll-x { overflow-x: auto !important; }
 
         @media (max-width: 767px) {
@@ -323,12 +322,10 @@ html.dark .fluid-node {
 
             /* tables keep a natural width so columns don't get crushed */
             .tbl-dashboard   { min-width: 680px; }
-            .tbl-leaderboard { min-width: 780px; }
             .tbl-chapters    { min-width: 1020px; }
             .tbl-subtopics   { min-width: 700px; }
 
             .tbl-dashboard th, .tbl-dashboard td,
-            .tbl-leaderboard th, .tbl-leaderboard td,
             .tbl-chapters th, .tbl-chapters td { white-space: nowrap; }
 
             /* chapter header bars: stay on one line and widen to fit the full chapter name */
@@ -360,8 +357,8 @@ html.dark .fluid-node {
                         </div>
                         <p class="text-xs text-slate-500 flex items-center gap-2 font-medium mt-0.5">
                             <span class="text-amber-600 dark:text-amber-400 font-bold" id="targetYearDisplay">Target 2027</span>
-                            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span id="syncStatus" class="text-emerald-600 dark:text-emerald-400 font-semibold">Synced</span>
+                            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span id="syncStatus" class="text-emerald-600 dark:text-emerald-400 font-semibold">Saved on this device</span>
                         </p>
                     </div>
                 </div>
@@ -373,10 +370,7 @@ html.dark .fluid-node {
                         <span id="themeText">Light</span>
                     </button>
 
-                    <button onclick="openSyncModal()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 shadow-xs transition-all duration-200 flex items-center gap-2 font-bold">
-                        <i class="fa-solid fa-circle-user text-brand-600 text-sm" id="userIcon"></i>
-                        <span id="userProfileDisplay" class="text-brand-600 dark:text-blue-400">Student</span>
-                    </button>
+                    <button onclick="openSettingsModal()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 shadow-xs transition-all duration-200 flex items-center gap-2 font-bold"><i class="fa-solid fa-sliders text-brand-600 text-sm"></i><span class="text-brand-600 dark:text-blue-400">Preferences</span></button>
 
                     <div class="flex items-center gap-1 bg-white border border-slate-200/80 rounded-2xl p-1 shadow-xs">
                         <button onclick="exportData()" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 transition" title="Export Backup">
@@ -580,75 +574,6 @@ html.dark .fluid-node {
             </div>
         </section>
 
-        <!-- TAB 2: LIVE ISOLATED LEADERBOARD -->
-        <section id="sec-leaderboard" class="tab-content space-y-6 hidden">
-            <div class="metallic-panel rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-                
-                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-slate-800">
-                    <div class="flex items-center gap-4">
-                        <div class="w-13 h-13 rounded-2xl bg-amber-100 dark:bg-amber-950/50 text-amber-600 flex items-center justify-center font-black text-2xl shadow-xs">
-                            <i class="fa-solid fa-trophy"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h2 class="text-xl font-black text-slate-900 dark:text-white tracking-tight" id="leaderboardHeaderTitle">JEE Live Leaderboard</h2>
-                                <span id="leaderboardStreamPill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 uppercase">JEE</span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5">Ranked by overall study XP (Syllabus completion + PYQ sets solved)</p>
-                        </div>
-                    </div>
-                    
-                    <div class="bg-slate-50 dark:bg-slate-800/80 px-5 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-center gap-3">
-                        <span class="text-xs text-slate-400 font-bold uppercase tracking-wider">Your Score:</span>
-                        <span class="text-2xl font-black text-amber-600" id="userXpScoreDisplay">0 XP</span>
-                    </div>
-                </div>
-
-                <!-- STICKY "YOU" USER BANNER -->
-                <div id="stickyUserRankCard" class="bg-gradient-to-r from-amber-500/15 via-brand-500/10 to-amber-500/15 border-2 border-amber-500/50 rounded-2xl p-4 shadow-sm flex items-center justify-between flex-wrap gap-4">
-                    <div class="flex items-center gap-3.5">
-                        <span class="text-lg font-black text-amber-600 dark:text-amber-400 min-w-[3rem] tabular-nums" id="stickyUserRank">#--</span>
-                        <div>
-                            <span class="text-xs font-black text-slate-900 dark:text-white flex items-center gap-2" id="stickyUsername">
-                                Guest Aspirant <span class="bg-amber-500 text-slate-900 text-[9px] px-2 py-0.5 rounded font-black">YOU</span>
-                            </span>
-                            <div class="flex items-center gap-2 mt-0.5">
-                                <span class="text-[11px] text-slate-500 font-medium" id="stickyUserExamYear">Target 2027</span>
-                                <span id="stickyUserRankTag" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-500/10 text-slate-500 border border-slate-500/30">
-                                    <i class="fa-solid fa-shield text-[9px]" id="stickyUserRankTagIcon"></i> <span id="stickyUserRankTagTitle">Bronze I</span>
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-6 text-xs font-bold">
-                        <div class="min-w-[4.5rem]"><span class="text-slate-400 block text-[10px]">Mastered</span> <span class="text-emerald-600" id="stickyUserMastered">0 Topics</span></div>
-                        <div class="min-w-[4.5rem]"><span class="text-slate-400 block text-[10px]">Weak Zone</span> <span class="text-rose-600" id="stickyUserFocus">0 Topics</span></div>
-                        <div class="min-w-[4.5rem]"><span class="text-slate-400 block text-[10px]">Total XP</span> <span class="text-amber-600 font-black text-sm" id="stickyUserXp">0 XP</span></div>
-                    </div>
-                </div>
-
-                <!-- Leaderboard Table Container -->
-                <div class="bg-slate-50/50 dark:bg-slate-800/40 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 max-h-[520px] overflow-y-auto custom-scrollbar table-scroll-x">
-                    <table class="tbl-leaderboard w-full text-left text-xs text-slate-700 dark:text-slate-200">
-                        <thead class="bg-slate-100/90 dark:bg-slate-800 uppercase font-bold border-b border-slate-200/80 dark:border-slate-700 sticky top-0 z-20 backdrop-blur-md">
-                            <tr>
-                                <th class="px-5 py-3.5 text-center w-20">Rank</th>
-                                <th class="px-5 py-3.5">Student Aspirant</th>
-                                <th class="px-4 py-3.5 text-center">Rank Tier</th>
-                                <th class="px-4 py-3.5 text-center text-rose-600"><i class="fa-solid fa-triangle-exclamation"></i> Focus Zone</th>
-                                <th class="px-4 py-3.5 text-center text-emerald-600"><i class="fa-solid fa-circle-check"></i> Mastered</th>
-                                <th class="px-4 py-3.5 text-center">Syllabus XP</th>
-                                <th class="px-4 py-3.5 text-center">PYQ XP</th>
-                                <th class="px-5 py-3.5 text-right">Total XP</th>
-                            </tr>
-                        </thead>
-                        <tbody id="leaderboardTbody" class="divide-y divide-slate-200/80 dark:divide-slate-800"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- TAB 3: CHAPTER HEALTH DIAGNOSTIC -->
         <section id="sec-chapters" class="tab-content space-y-6 hidden">
             <div class="metallic-panel rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
                 <div class="flex items-center gap-3.5">
@@ -813,126 +738,25 @@ html.dark .fluid-node {
         </div>
     </div>
 
-    <!-- ADVANCED ACCOUNT HUB & DUAL-EXAM LOGIN MODAL (CLEAN FROSTED BACKDROP & COMPACT LAYOUT) -->
-    <div id="syncModal" class="fixed inset-0 z-50 bg-white/30 dark:bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4 hidden">
-        <div class="metallic-panel rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative space-y-4">
-            
-            <button onclick="closeSyncModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
-
-            <!-- Modal Sub-Tabs -->
-            <div class="flex border-b border-purple-200/40 dark:border-slate-800 pb-2 gap-4 text-xs font-bold">
-                <button id="modalTab-login" onclick="switchModalTab('login')" class="text-brand-600 dark:text-purple-400 border-b-2 border-brand-600 dark:border-purple-400 pb-1">Login / Register</button>
-                <button id="modalTab-profile" onclick="switchModalTab('profile')" class="text-slate-400 hover:text-slate-600 pb-1">Profile & Security</button>
-                <button id="modalTab-danger" onclick="switchModalTab('danger')" class="text-rose-500 hover:text-rose-700 pb-1">Danger Zone</button>
-            </div>
-
-            <!-- TAB A: LOGIN / STREAM REGISTRATION -->
-            <div id="modalSec-login" class="space-y-3.5">
-                
-                <!-- COMPACT BANNER WARNING -->
-                <div class="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 px-3.5 py-2.5 rounded-2xl text-xs text-rose-800 dark:text-rose-300 flex items-center gap-3">
-                    <i class="fa-solid fa-triangle-exclamation text-rose-600 text-sm shrink-0"></i>
-                    <p class="text-[11px] leading-tight">
-                        <strong>Important:</strong> Save your <strong>Username</strong> & <strong>Password</strong>! We don't collect emails, so password recovery is not possible if lost.
-                    </p>
-                </div>
-
-                <form onsubmit="handleAccountSync(event)" class="space-y-3">
-                    
-                    <!-- 2-COLUMN HORIZONTAL GRID -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        
-                        <!-- Col 1: Exam Stream -->
-                        <div>
-                            <label class="block text-[11px] font-extrabold text-slate-700 dark:text-slate-300 mb-1">Target Exam Stream:</label>
-                            <div class="grid grid-cols-2 gap-2">
-                                <label class="cursor-pointer border border-brand-500/80 dark:border-purple-500/80 bg-brand-50/50 dark:bg-purple-950/30 px-2.5 py-1.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-brand-700 dark:text-purple-300">
-                                    <input type="radio" name="examStreamInput" value="JEE" checked class="text-brand-600 focus:ring-0 text-xs">
-                                    <span><i class="fa-solid fa-atom text-brand-600 dark:text-purple-400"></i> JEE</span>
-                                </label>
-                                <label class="cursor-pointer border border-brand-500/80 dark:border-purple-500/80 bg-brand-50/50 dark:bg-purple-950/30 px-2.5 py-1.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold text-brand-700 dark:text-purple-300">
-                                    <input type="radio" name="examStreamInput" value="NEET" class="text-emerald-600 focus:ring-0 text-xs">
-                                    <span><i class="fa-solid fa-dna text-emerald-600"></i> NEET</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- Col 2: Username -->
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Student Username:</label>
-                            <input type="text" id="syncUsernameInput" required placeholder="e.g. Aryan_IIT" class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs w-full focus:outline-none focus:border-purple-500">
-                        </div>
-
-                        <!-- Col 3: Password -->
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Password / Secret PIN:</label>
-                            <input type="password" id="syncPasswordInput" required placeholder="••••••••" class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs w-full focus:outline-none focus:border-purple-500">
-                        </div>
-
-                        <!-- Col 4: Target Year -->
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Target Exam Year:</label>
-                            <select id="syncYearInput" required class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs w-full font-semibold focus:outline-none focus:border-purple-500">
-                                <option value="2027">Target 2027</option>
-                                <option value="2028">Target 2028</option>
-                            </select>
-                        </div>
-
-                    </div>
-
-                    <!-- Actions -->
-                    <div class="pt-2 flex justify-end gap-2 text-xs">
-                        <button type="button" onclick="closeSyncModal()" class="px-4 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-bold transition">Explore Guest</button>
-                        <button type="submit" class="px-5 py-2 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white rounded-xl font-bold transition shadow-md shadow-purple-500/25">Login & Sync</button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- TAB B: PROFILE & SECURITY -->
-            <div id="modalSec-profile" class="space-y-3 hidden">
-                <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Account Security</h4>
-                
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <form onsubmit="handleUpdatePassword(event)" class="space-y-2 bg-white/40 dark:bg-slate-800/40 p-3 rounded-2xl border border-purple-100 dark:border-slate-800">
-                        <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">Update Password:</label>
-                        <input type="password" id="newPasswordInput" required placeholder="New secret PIN" class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs w-full">
-                        <button type="submit" class="px-3 py-1.5 bg-slate-800 text-white rounded-xl text-xs font-bold w-full">Update Password</button>
-                    </form>
-
-                    <form onsubmit="handleRenameUsername(event)" class="space-y-2 bg-white/40 dark:bg-slate-800/40 p-3 rounded-2xl border border-purple-100 dark:border-slate-800">
-                        <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">Change Username:</label>
-                        <input type="text" id="newUsernameInput" required placeholder="New username" class="bg-white/80 dark:bg-slate-800 border border-purple-200/50 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs w-full">
-                        <button type="submit" class="px-3 py-1.5 bg-indigo-600 text-white rounded-xl text-xs font-bold w-full">Migrate & Rename</button>
-                    </form>
+    <!-- LOCAL PREFERENCES MODAL -->
+    <div id="settingsModal" class="fixed inset-0 z-50 bg-white/30 dark:bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <form onsubmit="savePreferences(event)" class="metallic-panel rounded-3xl max-w-md w-full p-6 shadow-2xl relative space-y-5">
+            <button type="button" onclick="closeSettingsModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 p-1" aria-label="Close preferences"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <div class="pr-8"><h2 class="text-lg font-black text-slate-900 dark:text-white">Tracker Preferences</h2><p class="text-xs text-slate-500 mt-1">Settings and progress are stored only in this browser.</p></div>
+            <div><label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Exam stream</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex items-center justify-center gap-2 text-sm font-bold"><input type="radio" name="examStreamInput" value="JEE" checked><span>JEE</span></label>
+                    <label class="cursor-pointer border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex items-center justify-center gap-2 text-sm font-bold"><input type="radio" name="examStreamInput" value="NEET"><span>NEET</span></label>
                 </div>
             </div>
-
-            <!-- TAB C: DANGER ZONE & LOGOUT -->
-            <div id="modalSec-danger" class="space-y-3 hidden">
-                <div class="bg-rose-50 dark:bg-rose-950/40 p-3.5 rounded-2xl border border-rose-200 dark:border-rose-800 flex items-center justify-between gap-3">
-                    <div>
-                        <h4 class="text-xs font-extrabold text-rose-700 dark:text-rose-400 uppercase tracking-wider">Delete Account</h4>
-                        <p class="text-[11px] text-rose-600/80 dark:text-rose-300">Permanently remove your account and syllabus data from Firebase cloud servers.</p>
-                    </div>
-                    <button onclick="handleDeleteAccount()" class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shrink-0 transition shadow-xs">
-                        <i class="fa-solid fa-trash-can mr-1"></i> Delete Account
-                    </button>
-                </div>
-
-                <div class="pt-2 border-t border-purple-100 dark:border-slate-800 flex justify-between items-center text-xs">
-                    <button onclick="handleLogout()" class="px-4 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl font-bold hover:bg-slate-200">
-                        <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
-                    </button>
-                    <button onclick="resetAllData()" class="text-rose-600 hover:underline font-semibold text-xs">Reset Progress Only</button>
-                </div>
+            <div><label for="settingsYearInput" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Target exam year</label>
+                <select id="settingsYearInput" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-sm w-full"><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option></select>
             </div>
-
-            <div class="pt-2 border-t border-purple-200/40 dark:border-slate-800 flex justify-between items-center text-xs text-slate-500">
-                <span id="currentAccountTag" class="font-mono text-[11px] text-brand-600 dark:text-purple-400">Profile: Guest</span>
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-2">
+                <button type="button" onclick="resetAllData()" class="text-rose-600 hover:underline text-xs font-semibold">Reset this exam's progress</button>
+                <div class="flex justify-end gap-2"><button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold">Cancel</button><button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">Save preferences</button></div>
             </div>
-        </div>
+        </form>
     </div>
 
     <!-- FOOTER -->
