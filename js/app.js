@@ -1,5 +1,3 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import { getDatabase, ref, get, update, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 import { SYLLABUS } from './data/syllabus.js';
 
 
@@ -21,61 +19,28 @@ if (!ALLOWED_DOMAINS.includes(window.location.hostname)) {
   throw new Error("Unauthorized clone detected.");
 }
 
-// Firebase Configuration
-const firebaseConfig = {
-    apiKey: "AIzaSyB6QqnyYGCjojK_oUUPGQcnE0A5NMgfcBE",
-    authDomain: "jee-group-fdea8.firebaseapp.com",
-    databaseURL: "https://jee-group-fdea8-default-rtdb.firebaseio.com",
-    projectId: "jee-group-fdea8",
-    storageBucket: "jee-group-fdea8.firebasestorage.app",
-    messagingSenderId: "1027906117440",
-    appId: "1:1027906117440:web:9b9aa3333b4cae9c74e4a5",
-    measurementId: "G-TDDJV8MLC2"
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
-
-// ---------------------------------------------------------------------------------------------
-// Data layout (see database.rules.json)
-//   leaderboard/<username>   PUBLIC  - only display stats (XP, rank inputs). Nothing private.
-//   userData/<username>_<h>  PRIVATE - full syllabus state. <h> is derived from username+password,
-//                                      so only someone who knows both can locate the record. The
-//                                      parent node cannot be listed, so nobody can browse it.
-//   users/<username>         LEGACY  - old records (with plaintext passcode). Locked by the rules,
-//                                      kept untouched as a backup after running the migration.
-// ---------------------------------------------------------------------------------------------
-const KEY_PEPPER = 'jee-tracker-v2';
-const sanitizeName = (n) => String(n).replace(/[.#$/\[\]]/g, '_');
-
-async function deriveUserKey(username, passcode) {
-    if (!window.crypto || !window.crypto.subtle) throw new Error('Secure context (https) required');
-    const clean = sanitizeName(username);
-    const bytes = new TextEncoder().encode(`${KEY_PEPPER}|${clean}|${passcode}`);
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-    let bin = '';
-    digest.forEach(b => bin += String.fromCharCode(b));
-    const b64url = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    return `${clean}_${b64url.slice(0, 32)}`;
-}
-
-let userKey = null;               // private record key for the logged-in user
-let unsubscribeUserData = null;   // active realtime listener for that record
-
 const PYQ_YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
-// User Credentials & Exam Profile stored locally
+// Preferences and progress are private to this browser; no account is required.
+const STORAGE_KEY = 'jee_neet_tracker_state_v1';
+const EMPTY_USER_STATE = () => ({ statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} });
+function readStoredAppState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) || {} : {};
+    } catch (error) {
+        console.warn('Could not read saved tracker data:', error);
+        return {};
+    }
+}
+const savedAppState = readStoredAppState();
 let userProfile = {
-    username: localStorage.getItem('jee_username') || 'Student',
-    passcode: localStorage.getItem('jee_passcode') || '1234',
-    targetYear: localStorage.getItem('jee_targetYear') || '2027',
-    examType: localStorage.getItem('jee_examType') || 'JEE', // 'JEE' or 'NEET'
-    isLoggedIn: localStorage.getItem('jee_isLoggedIn') === 'true'
+    targetYear: savedAppState.userProfile?.targetYear || localStorage.getItem('jee_targetYear') || '2027',
+    examType: savedAppState.userProfile?.examType || localStorage.getItem('jee_examType') || 'JEE'
 };
-
-// Isolated state objects for JEE & NEET
-let jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-let neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
+let jeeUserState = savedAppState.jeeUserState || EMPTY_USER_STATE();
+let neetUserState = savedAppState.neetUserState || EMPTY_USER_STATE();
+['jee_username', 'jee_passcode', 'jee_isLoggedIn'].forEach(key => localStorage.removeItem(key));
 
 let currentTab = 'dashboard';
 let currentSubjectView = '';
@@ -103,29 +68,13 @@ function getStudentLevel(xp) {
 }
 
 // Boot Application
-window.addEventListener('DOMContentLoaded', async () => {
+window.addEventListener('DOMContentLoaded', () => {
     initTheme();
     updateExamThemeUI();
-    updateProfileUI();
     updateExamCountdowns();
-
-    listenRealtimeLeaderboard();
-
-    if (userProfile.isLoggedIn && userProfile.username && userProfile.username !== 'Student') {
-        try {
-            userKey = await deriveUserKey(userProfile.username, userProfile.passcode);
-            listenRealtimeUserData();
-        } catch (err) {
-            console.error('Key derivation failed:', err);
-            renderDynamicTabHeader();
-            renderActiveTab();
-        }
-    } else {
-        renderDynamicTabHeader();
-        renderActiveTab();
-        openSyncModal();
-    }
-
+    renderDynamicTabHeader();
+    renderActiveTab();
+    persistLocalState();
     setInterval(updateExamCountdowns, 60000);
 });
 
@@ -140,121 +89,18 @@ function getActiveState() {
     return userProfile.examType === 'NEET' ? neetUserState : jeeUserState;
 }
 
-// Guards against the write/listener race condition: when a local edit is queued or being
-// written, we ignore the realtime echo of our own write instead of letting it clobber
-// in-progress local state and force a mid-click re-render (which was causing the glitch/freeze
-// when toggling multiple subtopic statuses quickly).
-let syncDebounceTimer = null;
-let syncInFlight = false;
-
-// Real-time listener for the logged-in user's private record
-function listenRealtimeUserData() {
-    if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student' || !userKey) return;
-
-    if (unsubscribeUserData) { unsubscribeUserData(); unsubscribeUserData = null; }
-    const userRef = ref(db, 'userData/' + userKey);
-
-    unsubscribeUserData = onValue(userRef, (snapshot) => {
-        // Skip processing while we still have a local write queued or in-flight. Otherwise,
-        // rapid clicks each schedule a write, and their echoes/completions can arrive out of
-        // order -- an older snapshot landing after a newer one would overwrite the latest
-        // clicks and trigger a full re-render mid-interaction.
-        if (syncDebounceTimer || syncInFlight) return;
-
-        if (snapshot.exists()) {
-            const val = snapshot.val() || {};
-            if (val.examType) userProfile.examType = val.examType;
-            if (val.targetYear) userProfile.targetYear = val.targetYear;
-
-            jeeUserState = val.jee_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-            neetUserState = val.neet_userState || { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-        }
-
-        updateExamThemeUI();
-        renderDynamicTabHeader();
-        renderActiveTab();
-    }, (err) => console.error('User data listener error:', err));
-}
-
-// Builds the private record and the public leaderboard entry from current in-memory state.
-function buildUserPayloads() {
-    const jeeStats = calculateUserXP(jeeUserState, 'JEE');
-    const neetStats = calculateUserXP(neetUserState, 'NEET');
-    const now = Date.now();
-
-    const publicStats = {
-        username: userProfile.username,
-        targetYear: userProfile.targetYear,
-        examType: userProfile.examType,
-
-        jee_totalXP: jeeStats.totalXP,
-        jee_syllabusXP: jeeStats.syllabusXP,
-        jee_pyqXP: jeeStats.pyqXP,
-        jee_completedSubtopics: jeeStats.completedSubtopics,
-        jee_focusCount: jeeStats.focusCount,
-
-        neet_totalXP: neetStats.totalXP,
-        neet_syllabusXP: neetStats.syllabusXP,
-        neet_pyqXP: neetStats.pyqXP,
-        neet_completedSubtopics: neetStats.completedSubtopics,
-        neet_focusCount: neetStats.focusCount,
-
-        lastUpdated: now
-    };
-
-    return {
-        publicStats,
-        privateRecord: { ...publicStats, jee_userState: jeeUserState, neet_userState: neetUserState }
-    };
-}
-
-// Performs the actual write to Firebase RLDB. Split out from syncUserToFirebase so it can be
-// invoked either by the debounce timer or flushed immediately on tab close/refresh.
-function performFirebaseWrite() {
-    if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student' || !userKey) return;
-
-    syncDebounceTimer = null;
-    syncInFlight = true;
-
-    const { publicStats, privateRecord } = buildUserPayloads();
-
-    // One atomic multi-path write: private record + public leaderboard entry.
-    update(ref(db), {
-        ['userData/' + userKey]: privateRecord,
-        ['leaderboard/' + sanitizeName(userProfile.username)]: publicStats
-    }).then(() => {
-        const syncStatusEl = document.getElementById('syncStatus');
-        if (syncStatusEl) syncStatusEl.textContent = "Synced";
-    }).catch((err) => {
-        console.error("Firebase Sync Error:", err);
-    }).finally(() => {
-        syncInFlight = false;
-    });
-}
-
-// Immediately performs any write that's still waiting on the debounce timer. Called when the
-// tab is closed, refreshed, or backgrounded so a pending edit is never silently dropped.
-function flushPendingSyncToFirebase() {
-    if (!syncDebounceTimer) return;
-    clearTimeout(syncDebounceTimer);
-    performFirebaseWrite();
-}
-
-window.addEventListener('beforeunload', flushPendingSyncToFirebase);
-window.addEventListener('pagehide', flushPendingSyncToFirebase);
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flushPendingSyncToFirebase();
-});
-
-// Debounced write to Firebase RLDB. Rapid successive edits (e.g. toggling several subtopic
-// statuses quickly) are collapsed into a single write instead of firing one write per click,
-// which removes the out-of-order-completion race that was freezing/corrupting the UI. Any
-// pending write is flushed immediately on refresh/tab close (see above) so it's never lost.
-function syncUserToFirebase() {
-    if (!userProfile.isLoggedIn || !userProfile.username || userProfile.username === 'Student') return;
-
-    if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
-    syncDebounceTimer = setTimeout(performFirebaseWrite, 500);
+// Persist progress and preferences in this browser.
+function persistLocalState() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ userProfile, jeeUserState, neetUserState }));
+        localStorage.setItem('jee_targetYear', userProfile.targetYear);
+        localStorage.setItem('jee_examType', userProfile.examType);
+        const status = document.getElementById('syncStatus');
+        if (status) status.textContent = 'Saved on this device';
+    } catch (error) {
+        console.error('Local save failed:', error);
+        showToast('Could not save. Export a backup and clear some browser storage.', 'fa-triangle-exclamation', 'rose');
+    }
 }
 
 // Dynamic Theme Adjustment for JEE (Blue) vs NEET (Emerald)
@@ -297,9 +143,6 @@ function renderDynamicTabHeader() {
     let html = `
         <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-tab px-5 py-2.5 rounded-2xl font-bold transition-all duration-200 flex items-center gap-2 ${currentTab === 'dashboard' ? 'bg-brand-600 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'} shrink-0">
             <i class="fa-solid fa-chart-pie"></i> Analytics
-        </button>
-        <button onclick="switchTab('leaderboard')" id="tab-leaderboard" class="nav-tab px-5 py-2.5 rounded-2xl font-bold transition-all duration-200 flex items-center gap-2 ${currentTab === 'leaderboard' ? 'bg-brand-600 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'} shrink-0">
-            <i class="fa-solid fa-trophy text-amber-500"></i> Leaderboard
         </button>
         <button onclick="switchTab('chapters')" id="tab-chapters" class="nav-tab px-5 py-2.5 rounded-2xl font-bold transition-all duration-200 flex items-center gap-2 ${currentTab === 'chapters' ? 'bg-brand-600 text-white shadow-md' : 'text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'} shrink-0">
             <i class="fa-solid fa-heart-pulse text-rose-500"></i> Chapter Health
@@ -402,9 +245,6 @@ window.switchTab = function(tab) {
     if (tab === 'dashboard') {
         document.getElementById('sec-dashboard')?.classList.remove('hidden');
         renderDashboard();
-    } else if (tab === 'leaderboard') {
-        document.getElementById('sec-leaderboard')?.classList.remove('hidden');
-        renderLeaderboard();
     } else if (tab === 'chapters') {
         document.getElementById('sec-chapters')?.classList.remove('hidden');
         renderChaptersTable();
@@ -423,7 +263,6 @@ window.switchSubjectTab = function(sub) {
 
 function renderActiveTab() {
     if (currentTab === 'dashboard') renderDashboard();
-    else if (currentTab === 'leaderboard') renderLeaderboard();
     else if (currentTab === 'chapters') renderChaptersTable();
     else if (currentTab === 'subject') renderSubjectSubtopics();
 }
@@ -826,7 +665,7 @@ window.renderSubjectSubtopics = function() {
             const key = `${currentSubjectView}|${chap.name}|${st}`;
             const safeKey = encodeURIComponent(key);
 
-            // Fetch state from Firebase / Local Storage (Default to 'Unexplored')
+            // Read the active topic state (default to 'Unexplored').
             const status = (activeState.statuses && activeState.statuses[key]) || 'Unexplored';
             const isFocus = activeState.focusMarked && activeState.focusMarked[key];
             const revs = (activeState.revisions && activeState.revisions[key]) || [];
@@ -951,7 +790,7 @@ window.renderSubjectSubtopics = function() {
     tbody.innerHTML = html || `<tr><td colspan="3" class="px-6 py-8 text-center text-slate-400">No topics match filters.</td></tr>`;
 };
 
-// Immediate Mutation Handlers + Instant Firebase Sync
+// Immediate mutation handlers with local persistence.
 window.toggleRevisionMilestone = function(btn, safeKey, rTag) {
     const key = decodeURIComponent(safeKey);
     const activeState = getActiveState();
@@ -977,7 +816,7 @@ window.toggleRevisionMilestone = function(btn, safeKey, rTag) {
             : "px-2.5 py-1 rounded-xl text-xs font-bold border transition bg-slate-100 text-slate-500 border-slate-200 dark:border-slate-700";
     }
 
-    syncUserToFirebase();
+    persistLocalState();
     showToast(`Revision ${rTag} ${isActive ? 'marked done' : 'removed'}`, 'fa-circle-check', 'emerald');
 };
 
@@ -999,11 +838,11 @@ window.toggleFocusMark = function(btn, safeKey) {
         }
     }
 
-    syncUserToFirebase();
+    persistLocalState();
     showToast(isFocus ? 'Marked as Focus Zone' : 'Removed Focus', 'fa-star', 'amber');
 };
 
-// Direct 1-Click Status Update Handler (Communicates with Firebase)
+// Direct one-click status update handler.
 window.updateSubtopicStatusDirect = function(safeKey, newStatus) {
     const key = decodeURIComponent(safeKey);
     const activeState = getActiveState();
@@ -1013,7 +852,7 @@ window.updateSubtopicStatusDirect = function(safeKey, newStatus) {
     activeState.statuses[key] = newStatus;
     activeState.timestamps[key] = Date.now();
 
-    syncUserToFirebase();
+    persistLocalState();
     renderSubjectSubtopics();
     showToast(`Status set to ${newStatus}`, 'fa-circle-dot', 'emerald');
 };
@@ -1075,7 +914,7 @@ window.saveChapterNote = function() {
 
     activeState.chapterNotes[currentActiveNoteChapter] = noteVal.trim();
     closeChapterNoteModal();
-    syncUserToFirebase();
+    persistLocalState();
     renderActiveTab();
     showToast(`Personal note saved for ${currentActiveNoteChapter}`, 'fa-bookmark', 'amber');
 };
@@ -1088,7 +927,7 @@ window.clearChapterNote = function() {
     }
     if (document.getElementById('chapterNoteTextarea')) document.getElementById('chapterNoteTextarea').value = '';
     closeChapterNoteModal();
-    syncUserToFirebase();
+    persistLocalState();
     renderActiveTab();
     showToast('Personal note cleared', 'fa-trash', 'rose');
 };
@@ -1199,365 +1038,34 @@ window.savePyqModal = function() {
     }
     
     closePyqModal();
-    syncUserToFirebase();
-    renderActiveTab(); // refresh the PYQ pill (and PYQ % / leaderboard XP) immediately
+    persistLocalState();
+    renderActiveTab(); // refresh the PYQ pill and PYQ percentage immediately
     showToast(`PYQ saved for ${currentPyqChapter}`, 'fa-fire', 'amber');
 };
 
-// Account Modal Sub-Tab Switching
-window.switchModalTab = function(tab) {
-    ['login', 'profile', 'danger'].forEach(t => {
-        document.getElementById(`modalSec-${t}`)?.classList.add('hidden');
-        const btn = document.getElementById(`modalTab-${t}`);
-        if (btn) btn.className = "text-slate-400 hover:text-slate-600 pb-1 font-bold";
-    });
-
-    document.getElementById(`modalSec-${tab}`)?.classList.remove('hidden');
-    const activeBtn = document.getElementById(`modalTab-${tab}`);
-    if (activeBtn) {
-        if (tab === 'danger') activeBtn.className = "text-rose-600 border-b-2 border-rose-600 pb-1 font-bold";
-        else activeBtn.className = "text-brand-600 border-b-2 border-brand-600 pb-1 font-bold";
-    }
+// Local preferences dialog.
+window.openSettingsModal = function() {
+    const examInput = document.querySelector(`input[name="examStreamInput"][value="${userProfile.examType}"]`);
+    if (examInput) examInput.checked = true;
+    const yearInput = document.getElementById('settingsYearInput');
+    if (yearInput) yearInput.value = userProfile.targetYear;
+    document.getElementById('settingsModal')?.classList.remove('hidden');
 };
-
-window.openSyncModal = function() {
-    if (document.getElementById('syncUsernameInput')) document.getElementById('syncUsernameInput').value = userProfile.username !== 'Student' ? userProfile.username : '';
-    if (document.getElementById('syncPasswordInput')) document.getElementById('syncPasswordInput').value = userProfile.passcode;
-    if (document.getElementById('syncYearInput')) document.getElementById('syncYearInput').value = userProfile.targetYear;
-
-    // Reflect the currently active exam stream in the radio selector
-    // instead of always defaulting back to JEE.
-    const streamRadio = document.querySelector(`input[name="examStreamInput"][value="${userProfile.examType}"]`);
-    if (streamRadio) streamRadio.checked = true;
-
-    switchModalTab('login');
-    document.getElementById('syncModal')?.classList.remove('hidden');
+window.closeSettingsModal = function() {
+    document.getElementById('settingsModal')?.classList.add('hidden');
 };
-
-window.closeSyncModal = function() { document.getElementById('syncModal')?.classList.add('hidden'); };
-
-window.handleAccountSync = async function(e) {
-    e.preventDefault();
-    const un = document.getElementById('syncUsernameInput').value.trim();
-    const pw = document.getElementById('syncPasswordInput').value.trim();
-    const yr = document.getElementById('syncYearInput').value;
-    const stream = document.querySelector('input[name="examStreamInput"]:checked')?.value || 'JEE';
-
-    if (un.length < 3 || pw.length < 4) {
-        showToast('Username min 3 chars, password min 4 chars', 'fa-triangle-exclamation', 'rose');
-        return;
-    }
-    if (un.length > 60) {
-        showToast('Username max 60 chars', 'fa-triangle-exclamation', 'rose');
-        return;
-    }
-
-    try {
-        const key = await deriveUserKey(un, pw);
-        const snapshot = await get(ref(db, 'userData/' + key));
-        const emptyState = () => ({ statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} });
-
-        if (snapshot.exists()) {
-            // Correct username + password: the record exists at the derived location.
-            const existingData = snapshot.val();
-            jeeUserState = existingData.jee_userState || emptyState();
-            neetUserState = existingData.neet_userState || emptyState();
-        } else {
-            // No record for this username+password. If the username is already on the public
-            // leaderboard it belongs to someone else (or the password is wrong).
-            const taken = await get(ref(db, 'leaderboard/' + sanitizeName(un)));
-            if (taken.exists()) {
-                showToast('Incorrect password (or username already taken)', 'fa-lock', 'rose');
-                return;
-            }
-            jeeUserState = emptyState();
-            neetUserState = emptyState();
-        }
-
-        userKey = key;
-        userProfile.username = un;
-        userProfile.passcode = pw;
-        userProfile.targetYear = yr;
-        userProfile.examType = stream;
-        userProfile.isLoggedIn = true;
-
-        localStorage.setItem('jee_username', un);
-        localStorage.setItem('jee_passcode', pw);
-        localStorage.setItem('jee_targetYear', yr);
-        localStorage.setItem('jee_examType', stream);
-        localStorage.setItem('jee_isLoggedIn', 'true');
-
-        updateProfileUI();
-        updateExamThemeUI();
-        syncUserToFirebase();
-
-        listenRealtimeUserData();
-
-        renderDynamicTabHeader();
-        renderActiveTab();
-        closeSyncModal();
-        showToast(`Welcome back, ${un}!`, 'fa-user-check', 'emerald');
-    } catch (err) {
-        console.error("Account sync error:", err);
-        showToast('Sync error. Try again.', 'fa-triangle-exclamation', 'rose');
-    }
-};
-
-// Moves the private record (and optionally the public entry) to new locations in one atomic write.
-async function relocateAccount({ newUsername, newPasscode }) {
-    if (syncDebounceTimer) { clearTimeout(syncDebounceTimer); syncDebounceTimer = null; }
-
-    const oldKey = userKey;
-    const oldName = sanitizeName(userProfile.username);
-    const newKey = await deriveUserKey(newUsername, newPasscode);
-    const newName = sanitizeName(newUsername);
-
-    const previous = { username: userProfile.username, passcode: userProfile.passcode };
-    userProfile.username = newUsername;
-    userProfile.passcode = newPasscode;
-    const { publicStats, privateRecord } = buildUserPayloads();
-
-    const writes = {
-        ['userData/' + newKey]: privateRecord,
-        ['leaderboard/' + newName]: publicStats
-    };
-    if (oldKey !== newKey) writes['userData/' + oldKey] = null;
-    if (oldName !== newName) writes['leaderboard/' + oldName] = null;
-
-    try {
-        await update(ref(db), writes);
-    } catch (err) {
-        userProfile.username = previous.username;
-        userProfile.passcode = previous.passcode;
-        throw err;
-    }
-
-    userKey = newKey;
-    localStorage.setItem('jee_username', userProfile.username);
-    localStorage.setItem('jee_passcode', userProfile.passcode);
-    listenRealtimeUserData();
-}
-
-window.handleUpdatePassword = async function(e) {
-    e.preventDefault();
-    const newPw = document.getElementById('newPasswordInput').value.trim();
-    if (newPw.length < 4) {
-        showToast('Password min 4 chars', 'fa-triangle-exclamation', 'rose');
-        return;
-    }
-
-    try {
-        await relocateAccount({ newUsername: userProfile.username, newPasscode: newPw });
-        showToast('Password updated successfully!', 'fa-key', 'emerald');
-        document.getElementById('newPasswordInput').value = '';
-    } catch (err) {
-        console.error("Password update error:", err);
-        showToast('Password update failed. Try again.', 'fa-triangle-exclamation', 'rose');
-    }
-};
-
-window.handleRenameUsername = async function(e) {
-    e.preventDefault();
-    const newUn = document.getElementById('newUsernameInput').value.trim();
-    if (newUn.length < 3 || newUn.length > 60) {
-        showToast('Username must be 3-60 chars', 'fa-triangle-exclamation', 'rose');
-        return;
-    }
-
-    const oldSanitized = sanitizeName(userProfile.username);
-    const newSanitized = sanitizeName(newUn);
-    if (oldSanitized === newSanitized) return;
-
-    try {
-        const snapshot = await get(ref(db, `leaderboard/${newSanitized}`));
-        if (snapshot.exists()) {
-            showToast('Username already taken!', 'fa-triangle-exclamation', 'rose');
-            return;
-        }
-
-        await relocateAccount({ newUsername: newUn, newPasscode: userProfile.passcode });
-
-        updateProfileUI();
-        showToast(`Username changed to ${newUn}`, 'fa-id-card', 'emerald');
-        document.getElementById('newUsernameInput').value = '';
-        closeSyncModal();
-    } catch (err) {
-        console.error("Migration error:", err);
-        showToast('Rename failed. Try again.', 'fa-triangle-exclamation', 'rose');
-    }
-};
-
-window.handleDeleteAccount = async function() {
-    if (!confirm("Are you SURE you want to delete your entire account permanently? This cannot be undone!")) return;
-
-    try {
-        if (syncDebounceTimer) { clearTimeout(syncDebounceTimer); syncDebounceTimer = null; }
-        await update(ref(db), {
-            ['userData/' + userKey]: null,
-            ['leaderboard/' + sanitizeName(userProfile.username)]: null
-        });
-        handleLogout();
-        showToast('Account deleted permanently.', 'fa-trash', 'rose');
-    } catch (err) {
-        console.error("Delete error:", err);
-        showToast('Failed to delete account.', 'fa-triangle-exclamation', 'rose');
-    }
-};
-
-window.handleLogout = function() {
-    if (unsubscribeUserData) { unsubscribeUserData(); unsubscribeUserData = null; }
-    userKey = null;
-    localStorage.removeItem('jee_username');
-    localStorage.removeItem('jee_passcode');
-    localStorage.removeItem('jee_isLoggedIn');
-
-    userProfile.username = 'Student';
-    userProfile.passcode = '1234';
-    userProfile.isLoggedIn = false;
-
-    jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-    neetUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
-
-    updateProfileUI();
+window.savePreferences = function(event) {
+    event.preventDefault();
+    userProfile.examType = document.querySelector('input[name="examStreamInput"]:checked')?.value || 'JEE';
+    userProfile.targetYear = document.getElementById('settingsYearInput')?.value || '2027';
+    persistLocalState();
+    updateExamThemeUI();
+    updateExamCountdowns();
     renderDynamicTabHeader();
     renderActiveTab();
-    closeSyncModal();
-    showToast('Logged out to Guest Mode', 'fa-right-from-bracket', 'blue');
+    closeSettingsModal();
+    showToast('Preferences saved on this device.', 'fa-circle-check', 'emerald');
 };
-
-function updateProfileUI() {
-    if (userProfile.isLoggedIn && userProfile.username) {
-        if (document.getElementById('userProfileDisplay')) document.getElementById('userProfileDisplay').textContent = `${userProfile.username}`;
-        if (document.getElementById('currentAccountTag')) document.getElementById('currentAccountTag').textContent = `${userProfile.username} (${userProfile.examType})`;
-    } else {
-        if (document.getElementById('userProfileDisplay')) document.getElementById('userProfileDisplay').textContent = `Guest`;
-        if (document.getElementById('currentAccountTag')) document.getElementById('currentAccountTag').textContent = `Guest`;
-    }
-}
-
-// Strictly Isolated Leaderboards
-function listenRealtimeLeaderboard() {
-    const usersRef = ref(db, 'leaderboard');
-    onValue(usersRef, (snapshot) => {
-        renderLeaderboardFromData(snapshot.exists() ? snapshot.val() : null);
-    });
-}
-
-function renderLeaderboard() {
-    get(ref(db, 'leaderboard')).then((snapshot) => {
-        renderLeaderboardFromData(snapshot.exists() ? snapshot.val() : null);
-    }).catch(() => renderLeaderboardFromData(null));
-}
-
-function renderLeaderboardFromData(data) {
-    const tbody = document.getElementById('leaderboardTbody');
-    if (!tbody) return;
-
-    const isNeet = userProfile.examType === 'NEET';
-
-    if (document.getElementById('leaderboardHeaderTitle')) {
-        document.getElementById('leaderboardHeaderTitle').textContent = `${userProfile.examType} Live Leaderboard`;
-    }
-    if (document.getElementById('leaderboardStreamPill')) {
-        document.getElementById('leaderboardStreamPill').textContent = userProfile.examType;
-        document.getElementById('leaderboardStreamPill').className = isNeet
-            ? "text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 uppercase"
-            : "text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-brand-100 text-brand-700 uppercase";
-    }
-
-    let rawUsers = (data && typeof data === 'object') ? Object.values(data) : [];
-
-    // Filter strictly by target exam stream
-    let filteredUsers = rawUsers.filter(u => {
-        if (!u || !u.username) return false;
-        const uStream = u.examType || 'JEE';
-        return uStream === userProfile.examType;
-    });
-
-    if (userProfile.isLoggedIn && userProfile.username && userProfile.username !== 'Student') {
-        const myStats = calculateUserXP();
-        const myIndex = filteredUsers.findIndex(u => u && u.username === userProfile.username);
-
-        const myLiveData = {
-            username: userProfile.username,
-            targetYear: userProfile.targetYear || '2027',
-            examType: userProfile.examType,
-            totalXP: myStats.totalXP || 0,
-            syllabusXP: myStats.syllabusXP || 0,
-            pyqXP: myStats.pyqXP || 0,
-            completedSubtopics: myStats.completedSubtopics || 0,
-            focusCount: myStats.focusCount || 0
-        };
-
-        if (myIndex !== -1) filteredUsers[myIndex] = myLiveData;
-        else filteredUsers.push(myLiveData);
-    }
-
-    filteredUsers.sort((a, b) => {
-        const aXp = isNeet ? (a.neet_totalXP ?? a.totalXP ?? 0) : (a.jee_totalXP ?? a.totalXP ?? 0);
-        const bXp = isNeet ? (b.neet_totalXP ?? b.totalXP ?? 0) : (b.jee_totalXP ?? b.totalXP ?? 0);
-        return bXp - aXp;
-    });
-
-    let myRank = '--';
-    let html = '';
-
-    filteredUsers.forEach((u, idx) => {
-        const rank = idx + 1;
-        const isMe = u.username === userProfile.username;
-        if (isMe) myRank = `#${rank}`;
-
-        const xp = isNeet ? (u.neet_totalXP ?? u.totalXP ?? 0) : (u.jee_totalXP ?? u.totalXP ?? 0);
-        const sylXp = isNeet ? (u.neet_syllabusXP ?? u.syllabusXP ?? 0) : (u.jee_syllabusXP ?? u.syllabusXP ?? 0);
-        const pyqXp = isNeet ? (u.neet_pyqXP ?? u.pyqXP ?? 0) : (u.jee_pyqXP ?? u.pyqXP ?? 0);
-        const finished = isNeet ? (u.neet_completedSubtopics ?? u.completedSubtopics ?? 0) : (u.jee_completedSubtopics ?? u.completedSubtopics ?? 0);
-        const focusNeeds = isNeet ? (u.neet_focusCount ?? u.focusCount ?? 0) : (u.jee_focusCount ?? u.focusCount ?? 0);
-
-        const lvl = getStudentLevel(xp);
-        const rankBadgeHTML = `
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${lvl.bg} ${lvl.color} border ${lvl.border}">
-                <i class="fa-solid ${lvl.icon} text-[10px]"></i> ${lvl.title}
-            </span>
-        `;
-
-        html += `
-            <tr class="${isMe ? 'bg-amber-500/10 dark:bg-amber-500/20 font-bold border-l-4 border-amber-500' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'} transition">
-                <td class="px-5 py-4 text-center font-extrabold text-slate-400">#${rank}</td>
-                <td class="px-5 py-4 font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                    ${u.username} ${isMe ? '<span class="text-[9px] bg-amber-500 text-slate-900 px-2 py-0.5 rounded-md font-black">YOU</span>' : ''}
-                </td>
-                <td class="px-4 py-4 text-center">${rankBadgeHTML}</td>
-                <td class="px-4 py-4 text-center font-bold text-rose-600">
-                    ${focusNeeds > 0 ? `<span class="bg-rose-100 dark:bg-rose-950/50 text-rose-600 px-2.5 py-1 rounded-full text-xs"><i class="fa-solid fa-triangle-exclamation"></i> ${focusNeeds}</span>` : '<span class="text-slate-400">-</span>'}
-                </td>
-                <td class="px-4 py-4 text-center font-bold text-emerald-600">${finished} Topics</td>
-                <td class="px-4 py-4 text-center text-emerald-600 font-bold">+${sylXp}</td>
-                <td class="px-4 py-4 text-center text-amber-600 font-bold">+${pyqXp}</td>
-                <td class="px-5 py-4 text-right font-black text-slate-900 dark:text-white">${xp} XP</td>
-            </tr>
-        `;
-    });
-
-    // Update Sticky User Banner
-    const myStats = calculateUserXP();
-    const myLvl = getStudentLevel(myStats.totalXP);
-    if (document.getElementById('stickyUserRank')) document.getElementById('stickyUserRank').textContent = myRank;
-    if (document.getElementById('stickyUsername')) document.getElementById('stickyUsername').innerHTML = `${userProfile.username} <span class="bg-amber-500 text-slate-900 text-[9px] px-2 py-0.5 rounded font-black">YOU</span>`;
-    if (document.getElementById('stickyUserExamYear')) document.getElementById('stickyUserExamYear').textContent = `${userProfile.examType} Target ${userProfile.targetYear}`;
-    
-    if (document.getElementById('stickyUserRankTag')) {
-        const tagEl = document.getElementById('stickyUserRankTag');
-        tagEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${myLvl.bg} ${myLvl.color} border ${myLvl.border}`;
-        if (document.getElementById('stickyUserRankTagIcon')) document.getElementById('stickyUserRankTagIcon').className = `fa-solid ${myLvl.icon} text-[9px]`;
-        if (document.getElementById('stickyUserRankTagTitle')) document.getElementById('stickyUserRankTagTitle').textContent = myLvl.title;
-    }
-
-    if (document.getElementById('stickyUserMastered')) document.getElementById('stickyUserMastered').textContent = `${myStats.completedSubtopics} Topics`;
-    if (document.getElementById('stickyUserFocus')) document.getElementById('stickyUserFocus').textContent = `${myStats.focusCount} Topics`;
-    if (document.getElementById('stickyUserXp')) document.getElementById('stickyUserXp').textContent = `${myStats.totalXP} XP`;
-
-    tbody.innerHTML = html || `<tr><td colspan="8" class="px-5 py-8 text-center text-slate-400">No students on ${userProfile.examType} leaderboard yet.</td></tr>`;
-}
 
 // Toast Notifications
 window.showToast = function(msg, icon = 'fa-circle-check', color = 'emerald') {
@@ -1612,7 +1120,7 @@ window.exportData = function() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${userProfile.examType}_Backup_${userProfile.username}.json`;
+    a.download = `${userProfile.examType}_Tracker_Backup.json`;
     a.click();
     showToast('Backup exported!', 'fa-download', 'emerald');
 };
@@ -1626,8 +1134,15 @@ window.importData = function(event) {
             const parsed = JSON.parse(e.target.result);
             if (parsed.jeeUserState) jeeUserState = parsed.jeeUserState;
             if (parsed.neetUserState) neetUserState = parsed.neetUserState;
-            if (parsed.userProfile) userProfile = parsed.userProfile;
-            syncUserToFirebase();
+            if (parsed.userProfile) userProfile = {
+                examType: parsed.userProfile.examType === 'NEET' ? 'NEET' : 'JEE',
+                targetYear: String(parsed.userProfile.targetYear || '2027')
+            };
+            persistLocalState();
+            updateExamThemeUI();
+            updateExamCountdowns();
+            renderDynamicTabHeader();
+            renderActiveTab();
             showToast('Import successful!', 'fa-circle-check', 'emerald');
         } catch (err) {
             showToast('Invalid JSON file!', 'fa-triangle-exclamation', 'rose');
@@ -1643,8 +1158,8 @@ window.resetAllData = function() {
         } else {
             jeeUserState = { statuses: {}, revisions: {}, pyq: {}, focusMarked: {}, chapterNotes: {}, timestamps: {} };
         }
-        syncUserToFirebase();
-        closeSyncModal();
+        persistLocalState();
+        renderActiveTab();
         showToast('Reset complete.', 'fa-trash', 'rose');
     }
 };
