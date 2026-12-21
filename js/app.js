@@ -1,24 +1,6 @@
 import { SYLLABUS } from './data/syllabus.js';
 
 
-// --- DOMAIN LOCK ---
-const ALLOWED_DOMAINS = [
-  'dekisugi.vercel.app'      // Your real domain   
-];
-
-if (!ALLOWED_DOMAINS.includes(window.location.hostname)) {
-  document.documentElement.innerHTML = `
-    <div style="display:flex;height:100vh;align-items:center;justify-content:center;background:#0f172a;color:#fff;font-family:sans-serif;text-align:center;">
-      <div>
-        <h1 style="font-size:2rem;margin-bottom:1rem;color:#f43f5e;">⚠️ Unauthorized Copy</h1>
-        <p>This tracker is an unauthorized mirror. Access the real version at:</p>
-        <a href="https://dekisugi.vercel.app" style="color:#38bdf8;font-weight:bold;">dekisugi.vercel.app</a>
-      </div>
-    </div>
-  `;
-  throw new Error("Unauthorized clone detected.");
-}
-
 const PYQ_YEARS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
 
 // Preferences and progress are private to this browser; no account is required.
